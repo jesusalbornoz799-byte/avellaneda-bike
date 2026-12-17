@@ -199,17 +199,17 @@ body {
         <h2 class="text-xl font-extrabold text-slate-900">
           <i class="fa-solid fa-lock text-red-600 mr-1"></i> Acceso de Administración
         </h2>
-        <p class="text-xs text-slate-500">Ingresá con tu correo y contraseña de Avellaneda Bike.</p>
+        <p class="text-xs text-slate-500">Ingresá tu usuario y contraseña para continuar.</p>
       </div>
 
       <form onsubmit="iniciarSesionAdmin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico</label>
-          <input id="loginEmail" type="email" required autocomplete="username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="feradmin@avellanedabike.com">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
+          <input id="loginUsuario" type="text" required autocomplete="username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Ingresá tu usuario">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
-          <input id="loginClave" type="password" required autocomplete="current-password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Tu contraseña">
+          <input id="loginClave" type="password" required autocomplete="current-password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Ingresá tu contraseña">
         </div>
         <button type="submit" id="btnIngresar" class="btn-primary w-full py-2.5 text-sm">
           Ingresar al Panel
@@ -320,8 +320,15 @@ body {
   </footer>
 
 <script>
+const DOMINIO_AUTH = "avellanedabike.com";
 let listaProductosAdmin = [];
 let listenerIniciado = false;
+
+function normalizarIdentificadorAuth(valor) {
+  const limpio = (valor || "").trim().toLowerCase();
+  if (!limpio) return "";
+  return limpio.includes("@") ? limpio : `${limpio}@${DOMINIO_AUTH}`;
+}
 
 function renderGuirnaldaNavidad() {
   const cont = document.getElementById("guirnaldaNavidad");
@@ -356,7 +363,8 @@ function mostrarPanelAutenticado(user) {
     loginSec.classList.add("hidden");
     panelMain.classList.remove("hidden");
     btnSalir.classList.remove("hidden");
-    infoUser.textContent = `Sesión: ${user.email}`;
+    const alias = (user.email || "").split("@")[0];
+    infoUser.textContent = `Sesión: ${alias}`;
     conectarAdminCatalogo();
   } else {
     panelMain.classList.add("hidden");
@@ -384,187 +392,4 @@ async function iniciarSesionAdmin(e) {
   e.preventDefault();
   if (!window.auth || !window.firebaseAuthFns) return;
 
-  const email = document.getElementById("loginEmail").value.trim();
-  const pass = document.getElementById("loginClave").value;
-  const errorEl = document.getElementById("errorLogin");
-  const btn = document.getElementById("btnIngresar");
-
-  errorEl.textContent = "";
-  btn.disabled = true;
-  btn.textContent = "Verificando...";
-
-  try {
-    const { signInWithEmailAndPassword } = window.firebaseAuthFns;
-    await signInWithEmailAndPassword(window.auth, email, pass);
-    document.getElementById("loginClave").value = "";
-  } catch (err) {
-    console.error("Error login:", err);
-    errorEl.textContent = "Correo o contraseña incorrectos.";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Ingresar al Panel";
-  }
-}
-
-async function cerrarSesionAdmin() {
-  if (!window.auth || !window.firebaseAuthFns) return;
-  const { signOut } = window.firebaseAuthFns;
-  await signOut(window.auth);
-}
-
-function conectarAdminCatalogo() {
-  if (listenerIniciado || !window.db || !window.firebaseAdminStore) return;
-  listenerIniciado = true;
-  const { collection, onSnapshot } = window.firebaseAdminStore;
-
-  onSnapshot(collection(window.db, "products"), (snap) => {
-    listaProductosAdmin = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    actualizarEstadisticas();
-    renderTablaProductos();
-  }, (err) => {
-    console.error("Error escuchando products en admin:", err);
-    document.getElementById("listaAdminProductos").innerHTML =
-      '<p class="text-center py-8 text-red-600 text-sm">No se pudieron cargar los productos desde Firestore.</p>';
-  });
-}
-
-function actualizarEstadisticas() {
-  const totalProd = listaProductosAdmin.length;
-  const totalStock = listaProductosAdmin.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
-  const sinStock = listaProductosAdmin.filter(p => (Number(p.stock) || 0) <= 0).length;
-
-  document.getElementById("statTotalProductos").textContent = totalProd;
-  document.getElementById("statTotalStock").textContent = totalStock;
-  document.getElementById("statSinStock").textContent = sinStock;
-}
-
-function renderTablaProductos() {
-  const cont = document.getElementById("listaAdminProductos");
-  const q = (document.getElementById("buscadorAdmin").value || "").toLowerCase();
-
-  const filtrados = listaProductosAdmin.filter(p =>
-    (p.nombre || "").toLowerCase().includes(q) || (p.cat || "").toLowerCase().includes(q)
-  );
-
-  if (filtrados.length === 0) {
-    cont.innerHTML = '<p class="text-center py-8 text-slate-400 text-sm">No hay productos que coincidan con la búsqueda.</p>';
-    return;
-  }
-
-  cont.innerHTML = filtrados.map(p => {
-    const precio = Number(p.precio) || 0;
-    const stock = Number(p.stock) || 0;
-
-    return `
-      <div class="p-3.5 border rounded-xl bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-extrabold text-slate-900">${p.nombre}</span>
-            <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">${p.cat || "Producto"}</span>
-          </div>
-          <p class="text-xs text-slate-600">
-            Precio: <strong class="text-emerald-700">$${precio.toLocaleString("es-AR")}</strong> ·
-            Stock: <strong class="${stock > 0 ? "text-slate-800" : "text-amber-700"}">${stock}</strong>
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="ajustarStock('${p.id}', -1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold" title="Restar 1 stock">-1</button>
-          <button type="button" onclick="ajustarStock('${p.id}', 1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold" title="Sumar 1 stock">+1</button>
-          <button type="button" onclick="cargarEdicion('${p.id}')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">Editar</button>
-          <button type="button" onclick="eliminarProducto('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Borrar</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function cargarEdicion(id) {
-  const prod = listaProductosAdmin.find(p => p.id === id);
-  if (!prod) return;
-
-  document.getElementById("prodIdEdicion").value = prod.id;
-  document.getElementById("prodNombre").value = prod.nombre || "";
-  document.getElementById("prodCat").value = prod.cat || "Accesorios";
-  document.getElementById("prodPrecio").value = Number(prod.precio) || 0;
-  document.getElementById("prodStock").value = Number(prod.stock) || 0;
-  document.getElementById("prodImg").value = prod.img || "";
-
-  document.getElementById("tituloFormulario").innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-600"></i> Editar producto';
-  document.getElementById("btnGuardarProducto").textContent = "Guardar cambios";
-  document.getElementById("btnCancelarEdicion").classList.remove("hidden");
-  document.getElementById("estadoGuardado").textContent = "";
-}
-
-function limpiarFormulario() {
-  document.getElementById("formProducto").reset();
-  document.getElementById("prodIdEdicion").value = "";
-  document.getElementById("tituloFormulario").innerHTML = '<i class="fa-solid fa-plus-circle text-red-600"></i> Nuevo producto';
-  document.getElementById("btnGuardarProducto").textContent = "Guardar en Firestore";
-  document.getElementById("btnCancelarEdicion").classList.add("hidden");
-}
-
-async function guardarProducto(e) {
-  e.preventDefault();
-  if (!window.db || !window.firebaseAdminStore) return;
-
-  const { collection, addDoc, updateDoc, doc } = window.firebaseAdminStore;
-  const idEdicion = document.getElementById("prodIdEdicion").value.trim();
-  const datos = {
-    nombre: document.getElementById("prodNombre").value.trim(),
-    cat: document.getElementById("prodCat").value,
-    precio: Number(document.getElementById("prodPrecio").value) || 0,
-    stock: Number(document.getElementById("prodStock").value) || 0,
-    img: document.getElementById("prodImg").value.trim()
-  };
-
-  const estadoEl = document.getElementById("estadoGuardado");
-  estadoEl.textContent = "Guardando...";
-
-  try {
-    if (idEdicion) {
-      await updateDoc(doc(window.db, "products", idEdicion), datos);
-      estadoEl.textContent = "Producto actualizado.";
-    } else {
-      await addDoc(collection(window.db, "products"), datos);
-      estadoEl.textContent = "Producto agregado al catálogo.";
-    }
-    limpiarFormulario();
-  } catch (err) {
-    console.error("Error guardando producto:", err);
-    estadoEl.textContent = "No se pudo guardar. Revisá los permisos de Firestore.";
-  }
-}
-
-async function ajustarStock(id, delta) {
-  if (!window.db || !window.firebaseAdminStore) return;
-  const prod = listaProductosAdmin.find(p => p.id === id);
-  if (!prod) return;
-
-  const nuevoStock = Math.max(0, (Number(prod.stock) || 0) + delta);
-  const { updateDoc, doc } = window.firebaseAdminStore;
-
-  try {
-    await updateDoc(doc(window.db, "products", id), { stock: nuevoStock });
-  } catch (err) {
-    console.error("Error ajustando stock:", err);
-  }
-}
-
-async function eliminarProducto(id) {
-  if (!window.db || !window.firebaseAdminStore) return;
-  const prod = listaProductosAdmin.find(p => p.id === id);
-  const ok = confirm(`¿Seguro que querés borrar "${prod?.nombre || "este producto"}"?`);
-  if (!ok) return;
-
-  const { deleteDoc, doc } = window.firebaseAdminStore;
-
-  try {
-    await deleteDoc(doc(window.db, "products", id));
-  } catch (err) {
-    console.error("Error borrando producto:", err);
-  }
-}
-</script>
-</body>
-</html>
+  const usuarioIngresado = document.getElementBy
