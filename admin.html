@@ -169,8 +169,8 @@ body {
           <i class="fa-solid fa-sliders"></i>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Panel Admin · Avellaneda Bike</h1>
-          <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza · <span id="infoUsuarioActivo">Gestión de Catálogo y Stock</span></p>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Avellaneda Bike · Gestión Interna</h1>
+          <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza · <span id="infoUsuarioActivo">Acceso por área</span></p>
         </div>
       </div>
 
@@ -197,7 +197,7 @@ body {
     <div class="card p-6 sm:p-7 w-full border-t-4 border-t-red-600 space-y-4">
       <div class="space-y-1">
         <h2 class="text-xl font-extrabold text-slate-900">
-          <i class="fa-solid fa-lock text-red-600 mr-1"></i> Acceso de Administración
+          <i class="fa-solid fa-lock text-red-600 mr-1"></i> Ingreso al Sistema
         </h2>
         <p class="text-xs text-slate-500">Ingresá tu usuario y contraseña para continuar.</p>
       </div>
@@ -212,7 +212,7 @@ body {
           <input id="loginClave" type="password" required autocomplete="current-password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Ingresá tu contraseña">
         </div>
         <button type="submit" id="btnIngresar" class="btn-primary w-full py-2.5 text-sm">
-          Ingresar al Panel
+          Ingresar
         </button>
       </form>
 
@@ -220,109 +220,177 @@ body {
     </div>
   </section>
 
-  <!-- CONTENIDO PRINCIPAL (VISIBLE TRAS INICIAR SESIÓN) -->
+  <!-- PANEL PRINCIPAL SEGÚN ROL -->
   <main id="panelAdminContenido" class="hidden max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
 
-    <!-- RESUMEN RÁPIDO -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="card p-4 border-l-4 border-l-red-600">
-        <p class="text-xs font-bold uppercase text-slate-400">Productos cargados</p>
-        <p id="statTotalProductos" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+    <!-- CIERRE DE CAJA (SOLO ADMIN) -->
+    <section id="seccionCajaAdmin" class="hidden card p-5 border-t-4 border-t-emerald-600 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold text-slate-900">
+          <i class="fa-solid fa-cash-register text-emerald-700"></i> Cierre de Caja
+        </h2>
+        <span class="text-xs font-bold text-slate-500">Resumen de movimientos registrados</span>
       </div>
-      <div class="card p-4 border-l-4 border-l-emerald-600">
-        <p class="text-xs font-bold uppercase text-slate-400">Unidades en stock</p>
-        <p id="statTotalStock" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+          <p class="text-xs font-bold uppercase text-emerald-800">Ingresos</p>
+          <p id="cajaIngresos" class="text-2xl font-extrabold text-emerald-900 mt-1">$0</p>
+        </div>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-100">
+          <p class="text-xs font-bold uppercase text-red-800">Egresos</p>
+          <p id="cajaEgresos" class="text-2xl font-extrabold text-red-900 mt-1">$0</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 text-white">
+          <p class="text-xs font-bold uppercase text-slate-300">Balance neto</p>
+          <p id="cajaBalance" class="text-2xl font-extrabold mt-1">$0</p>
+        </div>
       </div>
-      <div class="card p-4 border-l-4 border-l-amber-500">
-        <p class="text-xs font-bold uppercase text-slate-400">Sin stock</p>
-        <p id="statSinStock" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
+
+      <form onsubmit="registrarMovimientoCaja(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
+        <select id="cajaTipo" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+          <option value="ingreso">Ingreso</option>
+          <option value="egreso">Egreso</option>
+        </select>
+        <input id="cajaMonto" type="number" min="1" step="1" required class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Monto ($)">
+        <input id="cajaDetalle" type="text" required class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Detalle (ej: Venta / Taller / Retiro)">
+        <button type="submit" class="btn-primary py-2 px-4 text-sm">Registrar</button>
+      </form>
+
+      <div id="listaMovimientosCaja" class="space-y-2 max-h-60 overflow-y-auto">
+        <p class="text-xs text-slate-400">Sin movimientos cargados todavía.</p>
       </div>
     </section>
 
-    <div class="grid lg:grid-cols-3 gap-6 items-start">
-
-      <!-- FORMULARIO ALTA / EDICIÓN DE PRODUCTO -->
-      <section class="card p-5 border-t-4 border-t-red-600 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="tituloFormulario" class="text-base font-extrabold text-slate-900">
-            <i class="fa-solid fa-plus-circle text-red-600"></i> Nuevo producto
-          </h2>
-          <button type="button" id="btnCancelarEdicion" onclick="limpiarFormulario()" class="hidden text-xs font-bold text-slate-500 hover:text-slate-800">
-            Cancelar
-          </button>
-        </div>
-
-        <form id="formProducto" onsubmit="guardarProducto(event)" class="space-y-3">
-          <input type="hidden" id="prodIdEdicion">
-
-          <div>
-            <label for="prodNombre" class="block text-xs font-bold text-slate-700 mb-1">Nombre del producto</label>
-            <input id="prodNombre" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Ej: Luces LED x1 unidad">
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="prodCat" class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
-              <select id="prodCat" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
-                <option value="Bicicletas">Bicicletas</option>
-                <option value="Repuestos">Repuestos</option>
-                <option value="Accesorios" selected>Accesorios</option>
-              </select>
-            </div>
-            <div>
-              <label for="prodPrecio" class="block text-xs font-bold text-slate-700 mb-1">Precio ($)</label>
-              <input id="prodPrecio" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="8000">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="prodStock" class="block text-xs font-bold text-slate-700 mb-1">Stock</label>
-              <input id="prodStock" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="10">
-            </div>
-            <div>
-              <label for="prodImg" class="block text-xs font-bold text-slate-700 mb-1">URL de imagen (opcional)</label>
-              <input id="prodImg" type="url" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="https://...">
-            </div>
-          </div>
-
-          <button type="submit" id="btnGuardarProducto" class="btn-primary w-full py-2.5 text-sm">
-            Guardar en Firestore
-          </button>
-        </form>
-
-        <p id="estadoGuardado" class="text-xs text-slate-500 min-h-[1rem]"></p>
-      </section>
-
-      <!-- LISTADO DE PRODUCTOS -->
-      <section class="lg:col-span-2 card p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- COMANDAS DEL TALLER (LUCI TALLER + FER ADMIN) -->
+    <section id="seccionTaller" class="hidden card p-5 border-t-4 border-t-red-600 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <h2 class="text-base font-extrabold text-slate-900">
-            <i class="fa-solid fa-boxes-stacked text-emerald-700"></i> Productos en Firestore (`products`)
+            <i class="fa-solid fa-wrench text-red-600"></i> Comandas del Taller
           </h2>
-          <input id="buscadorAdmin" oninput="renderTablaProductos()" class="w-full sm:w-60 border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white" placeholder="Buscar producto...">
+          <p class="text-xs text-slate-500">Bicicletas ingresadas, trabajo solicitado y estado actual.</p>
+        </div>
+        <input id="buscadorTaller" oninput="renderComandasTaller()" class="w-full sm:w-64 border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white" placeholder="Buscar bici o cliente...">
+      </div>
+
+      <div id="listaComandasTaller" class="space-y-3">
+        <p class="text-center py-8 text-slate-400 text-sm">Cargando comandas...</p>
+      </div>
+    </section>
+
+    <!-- ESCUELA DE CICLISMO (SOLO ADMIN) -->
+    <section id="seccionEscuela" class="hidden card p-5 border-t-4 border-t-amber-500 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">
+            <i class="fa-solid fa-bicycle text-amber-600"></i> Escuela de Ciclismo
+          </h2>
+          <p class="text-xs text-slate-500">Inscriptos y consultas recibidas desde la tienda.</p>
+        </div>
+        <span id="contadorEscuela" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">0 inscriptos</span>
+      </div>
+
+      <div id="listaEscuelaCiclismo" class="space-y-3">
+        <p class="text-center py-8 text-slate-400 text-sm">Cargando inscriptos...</p>
+      </div>
+    </section>
+
+    <!-- VENTAS / CATÁLOGO Y STOCK (MICA VENTA + FER ADMIN) -->
+    <section id="seccionVentasCatalogo" class="hidden space-y-4">
+      <div class="grid lg:grid-cols-3 gap-6 items-start">
+
+        <!-- FORMULARIO ALTA / EDICIÓN DE PRODUCTO -->
+        <div class="card p-5 border-t-4 border-t-red-600 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="tituloFormulario" class="text-base font-extrabold text-slate-900">
+              <i class="fa-solid fa-plus-circle text-red-600"></i> Nuevo producto
+            </h2>
+            <button type="button" id="btnCancelarEdicion" onclick="limpiarFormulario()" class="hidden text-xs font-bold text-slate-500 hover:text-slate-800">
+              Cancelar
+            </button>
+          </div>
+
+          <form id="formProducto" onsubmit="guardarProducto(event)" class="space-y-3">
+            <input type="hidden" id="prodIdEdicion">
+
+            <div>
+              <label for="prodNombre" class="block text-xs font-bold text-slate-700 mb-1">Nombre del producto</label>
+              <input id="prodNombre" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Ej: Luces LED x1 unidad">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="prodCat" class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
+                <select id="prodCat" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                  <option value="Bicicletas">Bicicletas</option>
+                  <option value="Repuestos">Repuestos</option>
+                  <option value="Accesorios" selected>Accesorios</option>
+                </select>
+              </div>
+              <div>
+                <label for="prodPrecio" class="block text-xs font-bold text-slate-700 mb-1">Precio ($)</label>
+                <input id="prodPrecio" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="8000">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="prodStock" class="block text-xs font-bold text-slate-700 mb-1">Stock</label>
+                <input id="prodStock" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="10">
+              </div>
+              <div>
+                <label for="prodImg" class="block text-xs font-bold text-slate-700 mb-1">URL de imagen (opcional)</label>
+                <input id="prodImg" type="url" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="https://...">
+              </div>
+            </div>
+
+            <button type="submit" id="btnGuardarProducto" class="btn-primary w-full py-2.5 text-sm">
+              Guardar en Firestore
+            </button>
+          </form>
+
+          <p id="estadoGuardado" class="text-xs text-slate-500 min-h-[1rem]"></p>
         </div>
 
-        <div id="listaAdminProductos" class="space-y-3">
-          <p class="text-center py-10 text-slate-400 text-sm">Cargando productos...</p>
-        </div>
-      </section>
+        <!-- LISTADO DE PRODUCTOS -->
+        <div class="lg:col-span-2 card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-slate-900">
+              <i class="fa-solid fa-boxes-stacked text-emerald-700"></i> Productos y Stock
+            </h2>
+            <input id="buscadorAdmin" oninput="renderTablaProductos()" class="w-full sm:w-60 border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white" placeholder="Buscar producto...">
+          </div>
 
-    </div>
+          <div id="listaAdminProductos" class="space-y-3">
+            <p class="text-center py-10 text-slate-400 text-sm">Cargando productos...</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
   </main>
 
   <!-- FOOTER -->
   <footer class="bg-slate-900 text-slate-300 mt-12 py-6 px-4 text-xs">
     <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
       <p><strong>Avellaneda Bike</strong> · Perú 547, Las Heras, Mendoza</p>
-      <p class="text-slate-400">Protegido con Firebase Authentication y Reglas de Firestore.</p>
+      <p class="text-slate-400">Acceso separado por rol con Firebase Authentication.</p>
     </div>
   </footer>
 
 <script>
 const DOMINIO_AUTH = "avellanedabike.com";
+const CORREO_ADMIN = "fer.admin@avellanedabike.com";
+const CORREO_TALLER = "lucitaller@avellanedabike.com";
+const CORREO_VENTAS = "micaventa@avellanedabike.com";
+
 let listaProductosAdmin = [];
-let listenerIniciado = false;
+let comandasTaller = [];
+let inscriptosEscuela = [];
+let movimientosCaja = [];
+let listenersIniciados = false;
 
 function normalizarIdentificadorAuth(valor) {
   const limpio = (valor || "").trim().toLowerCase().replace(/\s+/g, "");
@@ -353,24 +421,41 @@ function renderGuirnaldaNavidad() {
 
 renderGuirnaldaNavidad();
 
+function aplicarVistaPorRol(email) {
+  const correo = (email || "").toLowerCase();
+  const esAdmin = correo === CORREO_ADMIN;
+  const esTaller = correo === CORREO_TALLER;
+  const esVentas = correo === CORREO_VENTAS;
+
+  document.getElementById("seccionCajaAdmin").classList.toggle("hidden", !esAdmin);
+  document.getElementById("seccionEscuela").classList.toggle("hidden", !esAdmin);
+  document.getElementById("seccionTaller").classList.toggle("hidden", !(esAdmin || esTaller));
+  document.getElementById("seccionVentasCatalogo").classList.toggle("hidden", !(esAdmin || esVentas));
+
+  const infoUser = document.getElementById("infoUsuarioActivo");
+  if (esAdmin) infoUser.textContent = "Rol: Administración (Caja, Taller, Escuela y Stock)";
+  else if (esTaller) infoUser.textContent = "Rol: Taller (Comandas de bicicletas)";
+  else if (esVentas) infoUser.textContent = "Rol: Ventas (Catálogo y Stock)";
+  else infoUser.textContent = "Sesión activa";
+
+  conectarDatosSegunRol({ esAdmin, esTaller, esVentas });
+}
+
 function mostrarPanelAutenticado(user) {
   const loginSec = document.getElementById("pantallaLogin");
   const panelMain = document.getElementById("panelAdminContenido");
   const btnSalir = document.getElementById("btnCerrarSesion");
-  const infoUser = document.getElementById("infoUsuarioActivo");
 
   if (user) {
     loginSec.classList.add("hidden");
     panelMain.classList.remove("hidden");
     btnSalir.classList.remove("hidden");
-    const alias = (user.email || "").split("@")[0];
-    infoUser.textContent = `Sesión: ${alias}`;
-    conectarAdminCatalogo();
+    aplicarVistaPorRol(user.email);
   } else {
     panelMain.classList.add("hidden");
     btnSalir.classList.add("hidden");
     loginSec.classList.remove("hidden");
-    infoUser.textContent = "Gestión de Catálogo y Stock";
+    document.getElementById("infoUsuarioActivo").textContent = "Acceso por área";
   }
 }
 
@@ -394,7 +479,7 @@ async function iniciarSesionAdmin(e) {
   const btn = document.getElementById("btnIngresar");
 
   if (!window.auth || !window.firebaseAuthFns) {
-    errorEl.textContent = "Firebase todavía está cargando. Esperá un segundo y volvé a intentar.";
+    errorEl.textContent = "Firebase todavía está cargando. Esperá un segundo.";
     return;
   }
 
@@ -412,16 +497,10 @@ async function iniciarSesionAdmin(e) {
     document.getElementById("loginClave").value = "";
   } catch (err) {
     console.error("Error login:", err);
-    if (err?.code === "auth/operation-not-allowed") {
-      errorEl.textContent = "Activá Correo electrónico/contraseña en Firebase Auth.";
-    } else if (err?.code === "auth/invalid-email") {
-      errorEl.textContent = "El usuario ingresado no tiene un formato válido.";
-    } else {
-      errorEl.textContent = "Usuario o contraseña incorrectos.";
-    }
+    errorEl.textContent = "Usuario o contraseña incorrectos.";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Ingresar al Panel";
+    btn.textContent = "Ingresar";
   }
 }
 
@@ -431,35 +510,176 @@ async function cerrarSesionAdmin() {
   await signOut(window.auth);
 }
 
-function conectarAdminCatalogo() {
-  if (listenerIniciado || !window.db || !window.firebaseAdminStore) return;
-  listenerIniciado = true;
+function conectarDatosSegunRol({ esAdmin, esTaller, esVentas }) {
+  if (listenersIniciados || !window.db || !window.firebaseAdminStore) return;
+  listenersIniciados = true;
   const { collection, onSnapshot } = window.firebaseAdminStore;
 
-  onSnapshot(collection(window.db, "products"), (snap) => {
-    listaProductosAdmin = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    actualizarEstadisticas();
-    renderTablaProductos();
-  }, (err) => {
-    console.error("Error escuchando products en admin:", err);
-    document.getElementById("listaAdminProductos").innerHTML =
-      '<p class="text-center py-8 text-red-600 text-sm">No se pudieron cargar los productos desde Firestore.</p>';
+  if (esAdmin || esVentas) {
+    onSnapshot(collection(window.db, "products"), (snap) => {
+      listaProductosAdmin = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderTablaProductos();
+    }, err => console.error("Error products:", err));
+  }
+
+  if (esAdmin || esTaller) {
+    onSnapshot(collection(window.db, "comandas_taller"), (snap) => {
+      comandasTaller = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderComandasTaller();
+    }, err => console.error("Error comandas_taller:", err));
+  }
+
+  if (esAdmin) {
+    onSnapshot(collection(window.db, "escuela_ciclismo"), (snap) => {
+      inscriptosEscuela = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderEscuelaCiclismo();
+    }, err => console.error("Error escuela_ciclismo:", err));
+
+    onSnapshot(collection(window.db, "caja_movimientos"), (snap) => {
+      movimientosCaja = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderCajaAdmin();
+    }, err => console.error("Error caja_movimientos:", err));
+  }
+}
+
+/* --- COMANDAS DEL TALLER --- */
+function renderComandasTaller() {
+  const cont = document.getElementById("listaComandasTaller");
+  if (!cont) return;
+  const q = (document.getElementById("buscadorTaller")?.value || "").toLowerCase();
+
+  const filtradas = comandasTaller.filter(c =>
+    (c.bicicleta || c.bici || "").toLowerCase().includes(q) ||
+    (c.cliente || c.nombre || "").toLowerCase().includes(q) ||
+    (c.trabajo || c.detalle || "").toLowerCase().includes(q)
+  );
+
+  if (filtradas.length === 0) {
+    cont.innerHTML = '<p class="text-center py-6 text-slate-400 text-sm">No hay comandas del taller registradas.</p>';
+    return;
+  }
+
+  cont.innerHTML = filtradas.map(c => {
+    const estado = c.estado || "Pendiente";
+    return `
+      <div class="p-4 border rounded-xl bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900">${c.bicicleta || c.bici || "Bicicleta sin especificar"}</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-700">${estado}</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            <strong>Cliente:</strong> ${c.cliente || c.nombre || "—"} ·
+            <strong>Trabajo:</strong> ${c.trabajo || c.detalle || "Revisión general"}
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select onchange="cambiarEstadoComanda('${c.id}', this.value)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+            <option value="Pendiente" ${estado === "Pendiente" ? "selected" : ""}>Pendiente</option>
+            <option value="En proceso" ${estado === "En proceso" ? "selected" : ""}>En proceso</option>
+            <option value="Lista para retirar" ${estado === "Lista para retirar" ? "selected" : ""}>Lista para retirar</option>
+          </select>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function cambiarEstadoComanda(id, nuevoEstado) {
+  if (!window.db || !window.firebaseAdminStore) return;
+  const { updateDoc, doc } = window.firebaseAdminStore;
+  try {
+    await updateDoc(doc(window.db, "comandas_taller", id), { estado: nuevoEstado });
+  } catch (err) {
+    console.error("Error actualizando comanda:", err);
+  }
+}
+
+/* --- ESCUELA DE CICLISMO --- */
+function renderEscuelaCiclismo() {
+  const cont = document.getElementById("listaEscuelaCiclismo");
+  const badge = document.getElementById("contadorEscuela");
+  if (!cont) return;
+  if (badge) badge.textContent = `${inscriptosEscuela.length} inscriptos`;
+
+  if (inscriptosEscuela.length === 0) {
+    cont.innerHTML = '<p class="text-center py-6 text-slate-400 text-sm">Todavía no hay inscriptos en la escuela de ciclismo.</p>';
+    return;
+  }
+
+  cont.innerHTML = inscriptosEscuela.map(item => `
+    <div class="p-3.5 border rounded-xl bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <p class="font-extrabold text-slate-900 text-sm">${item.nombre || item.alumno || "Alumno"}</p>
+        <p class="text-xs text-slate-600">
+          ${item.telefono ? `Tel: <strong>${item.telefono}</strong> · ` : ""}
+          ${item.turno || item.categoria || "Consulta escuela"}
+        </p>
+      </div>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900">Escuela</span>
+    </div>
+  `).join("");
+}
+
+/* --- CIERRE DE CAJA --- */
+function renderCajaAdmin() {
+  let ingresos = 0;
+  let egresos = 0;
+  movimientosCaja.forEach(m => {
+    const monto = Number(m.monto) || 0;
+    if (m.tipo === "egreso") egresos += monto;
+    else ingresos += monto;
   });
+
+  document.getElementById("cajaIngresos").textContent = `$${ingresos.toLocaleString("es-AR")}`;
+  document.getElementById("cajaEgresos").textContent = `$${egresos.toLocaleString("es-AR")}`;
+  document.getElementById("cajaBalance").textContent = `$${(ingresos - egresos).toLocaleString("es-AR")}`;
+
+  const lista = document.getElementById("listaMovimientosCaja");
+  if (movimientosCaja.length === 0) {
+    lista.innerHTML = '<p class="text-xs text-slate-400">Sin movimientos cargados todavía.</p>';
+    return;
+  }
+
+  lista.innerHTML = movimientosCaja.map(m => {
+    const esEgreso = m.tipo === "egreso";
+    return `
+      <div class="px-3.5 py-2 border rounded-xl bg-slate-50 flex items-center justify-between text-xs">
+        <span><strong class="${esEgreso ? "text-red-700" : "text-emerald-700"} uppercase">${esEgreso ? "Egreso" : "Ingreso"}</strong> · ${m.detalle || "Movimiento"}</span>
+        <strong class="text-slate-900">$${(Number(m.monto) || 0).toLocaleString("es-AR")}</strong>
+      </div>
+    `;
+  }).join("");
 }
 
-function actualizarEstadisticas() {
-  const totalProd = listaProductosAdmin.length;
-  const totalStock = listaProductosAdmin.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
-  const sinStock = listaProductosAdmin.filter(p => (Number(p.stock) || 0) <= 0).length;
+async function registrarMovimientoCaja(e) {
+  e.preventDefault();
+  if (!window.db || !window.firebaseAdminStore) return;
+  const { collection, addDoc } = window.firebaseAdminStore;
+  const tipo = document.getElementById("cajaTipo").value;
+  const monto = Number(document.getElementById("cajaMonto").value) || 0;
+  const detalle = document.getElementById("cajaDetalle").value.trim();
+  if (monto <= 0 || !detalle) return;
 
-  document.getElementById("statTotalProductos").textContent = totalProd;
-  document.getElementById("statTotalStock").textContent = totalStock;
-  document.getElementById("statSinStock").textContent = sinStock;
+  try {
+    await addDoc(collection(window.db, "caja_movimientos"), {
+      tipo,
+      monto,
+      detalle,
+      fecha: new Date().toISOString()
+    });
+    document.getElementById("cajaMonto").value = "";
+    document.getElementById("cajaDetalle").value = "";
+  } catch (err) {
+    console.error("Error registrando movimiento de caja:", err);
+  }
 }
 
+/* --- PRODUCTOS / VENTAS --- */
 function renderTablaProductos() {
   const cont = document.getElementById("listaAdminProductos");
-  const q = (document.getElementById("buscadorAdmin").value || "").toLowerCase();
+  if (!cont) return;
+  const q = (document.getElementById("buscadorAdmin")?.value || "").toLowerCase();
 
   const filtrados = listaProductosAdmin.filter(p =>
     (p.nombre || "").toLowerCase().includes(q) || (p.cat || "").toLowerCase().includes(q)
