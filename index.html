@@ -49,6 +49,96 @@ body {
   border: 1px solid #f1f5f9;
   box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
 }
+
+/* FRANJA NAVIDEÑA CON GUIRNALDA Y LUCES DE COLORES */
+.franja-navidad {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 50%, #172554 0%, #090d16 55%, #05070c 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  height: 54px;
+}
+.copos-fondo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,0.75) 1.5px, transparent 1.8px),
+    radial-gradient(circle, rgba(250,204,21,0.35) 1.2px, transparent 1.6px),
+    radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1.5px);
+  background-size: 90px 42px, 130px 54px, 65px 34px;
+  background-position: 10px 8px, 45px 24px, 70px 14px;
+  animation: moverCopos 14s linear infinite;
+}
+@keyframes moverCopos {
+  0% { background-position: 0px 8px, 0px 24px, 0px 14px; }
+  100% { background-position: 180px 8px, 260px 24px, 130px 14px; }
+}
+.guirnalda-luces {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  min-width: 960px;
+  width: 100%;
+  padding: 0 8px;
+}
+.foco-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+}
+.cable-arco {
+  width: 56px;
+  height: 12px;
+  border-bottom: 2px solid #14532d;
+  border-radius: 0 0 50% 50%;
+}
+.hoja-izq, .hoja-der {
+  position: absolute;
+  top: 7px;
+  width: 15px;
+  height: 7px;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  border-radius: 100% 0 100% 0;
+}
+.hoja-izq {
+  left: 7px;
+  transform: rotate(-18deg);
+}
+.hoja-der {
+  right: 7px;
+  transform: scaleX(-1) rotate(-18deg);
+}
+.casquillo {
+  width: 8px;
+  height: 6px;
+  background: #1e293b;
+  border-radius: 2px;
+  margin-top: -1px;
+  z-index: 2;
+}
+.bombilla {
+  width: 12px;
+  height: 18px;
+  border-radius: 45% 45% 55% 55%;
+  margin-top: -1px;
+  animation: parpadeoLuz 2.2s ease-in-out infinite alternate;
+}
+.bombilla.rojo { background: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.9); }
+.bombilla.amarillo { background: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.95); animation-delay: .3s; }
+.bombilla.verde { background: #22c55e; box-shadow: 0 0 12px rgba(34, 197, 94, 0.9); animation-delay: .6s; }
+.bombilla.celeste { background: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.9); animation-delay: .9s; }
+.bombilla.naranja { background: #fb923c; box-shadow: 0 0 12px rgba(251, 146, 60, 0.9); animation-delay: 1.2s; }
+.bombilla.violeta { background: #c084fc; box-shadow: 0 0 12px rgba(192, 132, 252, 0.9); animation-delay: 1.5s; }
+
+@keyframes parpadeoLuz {
+  0% { opacity: 0.55; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -72,7 +162,7 @@ body {
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Avellaneda Bike</h1>
-          <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza</p>
+          <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza · ¡Felices Fiestas!</p>
         </div>
       </div>
 
@@ -84,6 +174,12 @@ body {
         </button>
       </div>
     </div>
+
+    <!-- GUIRNALDA NAVIDEÑA DE LUCES -->
+    <div class="franja-navidad flex items-center">
+      <div class="copos-fondo"></div>
+      <div id="guirnaldaNavidad" class="guirnalda-luces" aria-hidden="true"></div>
+    </div>
   </header>
 
   <!-- HERO -->
@@ -91,7 +187,7 @@ body {
     <div class="card p-6 sm:p-8 border-l-4 border-l-red-600 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
       <div class="space-y-2 max-w-2xl">
         <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-          Bicicletería · Taller Especializado · Escuela de Ciclismo
+          <i class="fa-solid fa-holly-berry text-red-600 mr-1"></i> Bicicletería · Taller Especializado · Escuela de Ciclismo
         </span>
         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
           Bicicletas, repuestos y service en Las Heras
@@ -178,21 +274,45 @@ body {
   </div>
 
 <script>
-const WHATSAPP_TIENDA = "5492616574151";
+// REEMPLAZÁ TU_NUMERO_WHATSAPP POR TU NÚMERO CON CÓDIGO DE PAÍS Y ÁREA (EJ: 549261...)
+const WHATSAPP_TIENDA = "2616574151";
 let productos = [];
 let categoriaActual = "Todas";
 let pedido = [];
 
 // HORARIOS DE ATENCIÓN DEL LOCAL (0 = Domingo, 1 = Lunes ... 6 = Sábado)
 const HORARIO_LOCAL = {
-  1: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
-  2: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
-  3: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
-  4: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
-  5: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
-  6: [{ inicio: "09:30", fin: "13:30" }],
+  1: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
+  2: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
+  3: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
+  4: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
+  5: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
+  6: [{ inicio: "10:00", fin: "14:00" }, { inicio: "16:00", fin: "20:00" }],
   0: []
 };
+
+function renderGuirnaldaNavidad() {
+  const cont = document.getElementById("guirnaldaNavidad");
+  if (!cont) return;
+  const colores = ["rojo", "amarillo", "verde", "celeste", "naranja", "violeta"];
+  const cantidad = 24;
+  let html = "";
+  for (let i = 0; i < cantidad; i++) {
+    const color = colores[i % colores.length];
+    html += `
+      <div class="foco-item">
+        <div class="cable-arco"></div>
+        <span class="hoja-izq"></span>
+        <span class="hoja-der"></span>
+        <span class="casquillo"></span>
+        <span class="bombilla ${color}"></span>
+      </div>
+    `;
+  }
+  cont.innerHTML = html;
+}
+
+renderGuirnaldaNavidad();
 
 function aMinutos(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
