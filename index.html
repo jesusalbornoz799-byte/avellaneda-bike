@@ -152,4 +152,274 @@ body {
 
   <!-- DRAWER CARRITO / PEDIDO -->
   <div id="modalCarrito" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex justify-end">
-    <div class="bg-white w-
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex items-center justify-between">
+        <h3 class="font-extrabold text-lg"><i class="fa-solid fa-cart-shopping text-red-600"></i> Tu Pedido</h3>
+        <button type="button" onclick="cerrarCarrito()" class="w-8 h-8 rounded-lg bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <div id="avisoCarritoHorario" class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-950">
+        Estamos fuera de horario de atención. Enviá tu pedido y confirmaremos el stock apenas volvamos.
+      </div>
+
+      <div id="listaCarritoTienda" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm"></div>
+
+      <div class="p-4 border-t bg-slate-50 space-y-3">
+        <input id="clienteNombrePedido" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Tu nombre (opcional)">
+        <div class="flex justify-between items-center font-extrabold text-lg">
+          <span>Total estimado:</span>
+          <span id="totalPedidoTienda" class="text-emerald-700">$0</span>
+        </div>
+        <button type="button" onclick="enviarPedidoWhatsApp()" class="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-lg"></i> Enviar Pedido por WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const WHATSAPP_TIENDA = "5492610000000";
+let productos = [];
+let categoriaActual = "Todas";
+let pedido = [];
+
+// HORARIOS DE ATENCIÓN DEL LOCAL (0 = Domingo, 1 = Lunes ... 6 = Sábado)
+const HORARIO_LOCAL = {
+  1: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
+  2: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
+  3: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
+  4: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
+  5: [{ inicio: "09:00", fin: "13:00" }, { inicio: "17:00", fin: "21:00" }],
+  6: [{ inicio: "09:30", fin: "13:30" }],
+  0: []
+};
+
+function aMinutos(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function obtenerHoraMendoza() {
+  const ahora = new Date();
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Argentina/Mendoza",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(ahora);
+
+  const mapaDias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const diaStr = partes.find(p => p.type === "weekday")?.value;
+  const hora = Number(partes.find(p => p.type === "hour")?.value || 0);
+  const minuto = Number(partes.find(p => p.type === "minute")?.value || 0);
+
+  return {
+    dia: mapaDias[diaStr] ?? ahora.getDay(),
+    minutos: hora * 60 + minuto
+  };
+}
+
+function localEstaAbierto() {
+  const { dia, minutos } = obtenerHoraMendoza();
+  const franjas = HORARIO_LOCAL[dia] || [];
+  return franjas.some(f => minutos >= aMinutos(f.inicio) && minutos <= aMinutos(f.fin));
+}
+
+function actualizarCartelLocal() {
+  const banner = document.getElementById("bannerEstadoLocal");
+  const icono = document.getElementById("iconoEstadoLocal");
+  const texto = document.getElementById("textoEstadoLocal");
+  const avisoCarrito = document.getElementById("avisoCarritoHorario");
+  if (!banner || !icono || !texto) return;
+
+  if (localEstaAbierto()) {
+    banner.className = "bg-emerald-50 border-b border-emerald-200 text-emerald-950 px-4 py-3 text-xs sm:text-sm transition-colors";
+    icono.className = "fa-solid fa-circle-check text-emerald-600 mt-0.5 sm:mt-0 shrink-0";
+    texto.textContent = "El local ya está abierto. Podés armar tu pedido y enviarlo por WhatsApp.";
+    if (avisoCarrito) {
+      avisoCarrito.className = "bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 text-xs text-emerald-950";
+      avisoCarrito.textContent = "Local abierto · Armá tu pedido y envialo por WhatsApp.";
+    }
+  } else {
+    banner.className = "bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-3 text-xs sm:text-sm transition-colors";
+    icono.className = "fa-solid fa-clock text-amber-600 mt-0.5 sm:mt-0 shrink-0";
+    texto.textContent = "En este momento estamos fuera de horario nuestro de atención. Podés preparar tu pedido y enviarlo para que lo revisemos cuando volvamos a estar disponibles. La disponibilidad de stock se confirmará al procesarlo.";
+    if (avisoCarrito) {
+      avisoCarrito.className = "bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-950";
+      avisoCarrito.textContent = "Fuera de línea · Enviá tu pedido y confirmaremos el stock apenas volvamos.";
+    }
+  }
+}
+
+actualizarCartelLocal();
+setInterval(actualizarCartelLocal, 60000);
+
+function conectarCatalogo() {
+  if (!window.db || !window.firebaseStore) return;
+  const { collection, onSnapshot } = window.firebaseStore;
+  onSnapshot(collection(window.db, "products"), (snap) => {
+    productos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderProductos();
+  }, (err) => {
+    console.error("Error cargando products:", err);
+    document.getElementById("gridProductos").innerHTML =
+      '<div class="col-span-full text-center py-10 text-slate-500 text-sm">No se pudo cargar el catálogo en este momento.</div>';
+  });
+}
+
+if (window.db && window.firebaseStore) {
+  conectarCatalogo();
+} else {
+  window.addEventListener("storeFirebaseReady", conectarCatalogo, { once: true });
+}
+
+function filtrarCategoria(cat) {
+  categoriaActual = cat;
+  document.querySelectorAll(".cat-btn").forEach(btn => {
+    if (btn.textContent.trim() === cat) {
+      btn.className = "cat-btn px-4 py-2 rounded-xl bg-slate-900 text-white font-bold";
+    } else {
+      btn.className = "cat-btn px-4 py-2 rounded-xl bg-white border font-bold text-slate-700";
+    }
+  });
+  renderProductos();
+}
+
+function renderProductos() {
+  const grid = document.getElementById("gridProductos");
+  const q = (document.getElementById("buscadorTienda").value || "").toLowerCase();
+
+  const filtrados = productos.filter(p => {
+    const okCat = categoriaActual === "Todas" || (p.cat || "") === categoriaActual;
+    const okTexto = (p.nombre || "").toLowerCase().includes(q) || (p.cat || "").toLowerCase().includes(q);
+    return okCat && okTexto;
+  });
+
+  if (filtrados.length === 0) {
+    grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm">No hay productos para mostrar en esta búsqueda.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtrados.map(p => {
+    const precio = Number(p.precio) || 0;
+    const stock = Number(p.stock) || 0;
+    const imgHtml = p.img
+      ? `<img src="${p.img}" alt="${p.nombre}" class="w-full h-44 object-cover rounded-xl bg-slate-100">`
+      : `<div class="w-full h-44 rounded-xl bg-slate-100 flex items-center justify-center text-slate-300 text-4xl"><i class="fa-solid fa-bicycle"></i></div>`;
+
+    return `
+      <article class="card p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-2.5">
+          ${imgHtml}
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">${p.cat || "Producto"}</span>
+            <span class="text-[11px] font-semibold ${stock > 0 ? "text-emerald-700" : "text-amber-700"}">
+              ${stock > 0 ? "Disponible para pedir" : "Consultar disponibilidad"}
+            </span>
+          </div>
+          <h3 class="font-extrabold text-base text-slate-900 leading-snug">${p.nombre}</h3>
+        </div>
+
+        <div class="pt-2 border-t flex items-center justify-between gap-2">
+          <span class="text-lg font-extrabold text-emerald-700">$${precio.toLocaleString("es-AR")}</span>
+          <button type="button" onclick="agregarAlPedido('${p.id}')" class="btn-primary px-3.5 py-2 text-xs">
+            + Agregar
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function agregarAlPedido(id) {
+  const prod = productos.find(p => p.id === id);
+  if (!prod) return;
+  const existe = pedido.find(item => item.id === id);
+  if (existe) {
+    existe.cant += 1;
+  } else {
+    pedido.push({ id: prod.id, nombre: prod.nombre, precio: Number(prod.precio) || 0, cant: 1 });
+  }
+  actualizarCarritoUI();
+  abrirCarrito();
+}
+
+function cambiarCantPedido(idx, delta) {
+  if (!pedido[idx]) return;
+  pedido[idx].cant += delta;
+  if (pedido[idx].cant <= 0) {
+    pedido.splice(idx, 1);
+  }
+  actualizarCarritoUI();
+}
+
+function actualizarCarritoUI() {
+  const totalUnidades = pedido.reduce((acc, i) => acc + i.cant, 0);
+  document.getElementById("badgeCarrito").textContent = totalUnidades;
+
+  const cont = document.getElementById("listaCarritoTienda");
+  if (pedido.length === 0) {
+    cont.innerHTML = '<p class="text-center text-slate-400 py-10">Tu pedido está vacío. Agregá productos del catálogo.</p>';
+    document.getElementById("totalPedidoTienda").textContent = "$0";
+    return;
+  }
+
+  let total = 0;
+  cont.innerHTML = pedido.map((item, idx) => {
+    const sub = item.precio * item.cant;
+    total += sub;
+    return `
+      <div class="p-3 border rounded-xl flex items-center justify-between gap-2 bg-white">
+        <div>
+          <p class="font-bold text-slate-900">${item.nombre}</p>
+          <p class="text-xs text-emerald-700 font-bold">$${sub.toLocaleString("es-AR")}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="cambiarCantPedido(${idx}, -1)" class="w-7 h-7 rounded bg-slate-100 font-bold">-</button>
+          <span class="w-6 text-center font-bold">${item.cant}</span>
+          <button type="button" onclick="cambiarCantPedido(${idx}, 1)" class="w-7 h-7 rounded bg-slate-100 font-bold">+</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("totalPedidoTienda").textContent = "$" + total.toLocaleString("es-AR");
+}
+
+function abrirCarrito() {
+  actualizarCartelLocal();
+  actualizarCarritoUI();
+  document.getElementById("modalCarrito").classList.remove("hidden");
+}
+
+function cerrarCarrito() {
+  document.getElementById("modalCarrito").classList.add("hidden");
+}
+
+function enviarPedidoWhatsApp() {
+  if (pedido.length === 0) {
+    alert("Agregá al menos un producto antes de enviar el pedido.");
+    return;
+  }
+  const cliente = document.getElementById("clienteNombrePedido").value.trim();
+  const total = pedido.reduce((acc, i) => acc + i.precio * i.cant, 0);
+  const lineas = pedido.map(i => `• ${i.cant}x ${i.nombre} ($${(i.precio * i.cant).toLocaleString("es-AR")})`).join("\n");
+  const encabezado = localEstaAbierto()
+    ? "Hola Avellaneda Bike! Quiero hacer este pedido:"
+    : "Hola Avellaneda Bike! Dejo preparado este pedido (fuera de horario, a confirmar stock):";
+
+  const mensaje = [
+    encabezado,
+    cliente ? `Cliente: ${cliente}` : "",
+    "",
+    lineas,
+    "",
+    `Total estimado: $${total.toLocaleString("es-AR")}`
+  ].filter(Boolean).join("\n");
+
+  window.open(`https://wa.me/${WHATSAPP_TIENDA}?text=${encodeURIComponent(mensaje)}`, "_blank");
+}
+</script>
+</body>
+</html>
