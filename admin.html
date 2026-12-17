@@ -170,6 +170,9 @@ body {
           <i class="fa-solid fa-store"></i>
           <span>Ver Tienda</span>
         </a>
+        <button type="button" id="btnCerrarSesion" onclick="cerrarSesionAdmin()" class="hidden px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold">
+          Salir
+        </button>
       </div>
     </div>
 
@@ -180,8 +183,36 @@ body {
     </div>
   </header>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <section id="pantallaLogin" class="max-w-md w-full mx-auto px-4 py-12 flex-1 flex items-center">
+    <div class="card p-6 sm:p-7 w-full border-t-4 border-t-red-600 space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-xl font-extrabold text-slate-900">
+          <i class="fa-solid fa-lock text-red-600 mr-1"></i> Acceso de Administración
+        </h2>
+        <p class="text-xs text-slate-500">Ingresá tu usuario y contraseña para administrar el catálogo.</p>
+      </div>
+
+      <form onsubmit="iniciarSesionAdmin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
+          <input id="loginUsuario" type="text" required autocomplete="username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Tu usuario">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+          <input id="loginClave" type="password" required autocomplete="current-password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" placeholder="Tu contraseña">
+        </div>
+        <button type="submit" class="btn-primary w-full py-2.5 text-sm">
+          Ingresar al Panel
+        </button>
+      </form>
+
+      <p id="errorLogin" class="text-xs font-bold text-red-600 min-h-[1rem]"></p>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL (VISIBLE TRAS INICIAR SESIÓN) -->
+  <main id="panelAdminContenido" class="hidden max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
 
     <!-- RESUMEN RÁPIDO -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -280,7 +311,13 @@ body {
   </footer>
 
 <script>
+// CAMBIÁ ESTOS VALORES POR TU USUARIO Y CONTRASEÑA REALES
+const ADMIN_USUARIO = "admin";
+const ADMIN_CLAVE = "avellaneda2026";
+const CLAVE_SESION_ADMIN = "avellaneda_admin_autenticado";
+
 let listaProductosAdmin = [];
+let listenerIniciado = false;
 
 function renderGuirnaldaNavidad() {
   const cont = document.getElementById("guirnaldaNavidad");
@@ -305,8 +342,47 @@ function renderGuirnaldaNavidad() {
 
 renderGuirnaldaNavidad();
 
+function mostrarPanelAutenticado(autenticado) {
+  const loginSec = document.getElementById("pantallaLogin");
+  const panelMain = document.getElementById("panelAdminContenido");
+  const btnSalir = document.getElementById("btnCerrarSesion");
+
+  if (autenticado) {
+    loginSec.classList.add("hidden");
+    panelMain.classList.remove("hidden");
+    btnSalir.classList.remove("hidden");
+    conectarAdminCatalogo();
+  } else {
+    panelMain.classList.add("hidden");
+    btnSalir.classList.add("hidden");
+    loginSec.classList.remove("hidden");
+  }
+}
+
+function iniciarSesionAdmin(e) {
+  e.preventDefault();
+  const user = document.getElementById("loginUsuario").value.trim();
+  const pass = document.getElementById("loginClave").value;
+  const errorEl = document.getElementById("errorLogin");
+
+  if (user === ADMIN_USUARIO && pass === ADMIN_CLAVE) {
+    sessionStorage.setItem(CLAVE_SESION_ADMIN, "1");
+    errorEl.textContent = "";
+    document.getElementById("loginClave").value = "";
+    mostrarPanelAutenticado(true);
+  } else {
+    errorEl.textContent = "Usuario o contraseña incorrectos.";
+  }
+}
+
+function cerrarSesionAdmin() {
+  sessionStorage.removeItem(CLAVE_SESION_ADMIN);
+  mostrarPanelAutenticado(false);
+}
+
 function conectarAdminCatalogo() {
-  if (!window.db || !window.firebaseAdminStore) return;
+  if (listenerIniciado || !window.db || !window.firebaseAdminStore) return;
+  listenerIniciado = true;
   const { collection, onSnapshot } = window.firebaseAdminStore;
 
   onSnapshot(collection(window.db, "products"), (snap) => {
@@ -320,11 +396,13 @@ function conectarAdminCatalogo() {
   });
 }
 
-if (window.db && window.firebaseAdminStore) {
-  conectarAdminCatalogo();
-} else {
-  window.addEventListener("adminFirebaseReady", conectarAdminCatalogo, { once: true });
-}
+window.addEventListener("adminFirebaseReady", () => {
+  if (sessionStorage.getItem(CLAVE_SESION_ADMIN) === "1") {
+    conectarAdminCatalogo();
+  }
+}, { once: true });
+
+mostrarPanelAutenticado(sessionStorage.getItem(CLAVE_SESION_ADMIN) === "1");
 
 function actualizarEstadisticas() {
   const totalProd = listaProductosAdmin.length;
