@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Avellaneda Bike · Bicicletería, Taller y Escuela · Las Heras, Mendoza</title>
+<title>Avellaneda Bike · Bicicletería, Taller y Escuela de Ciclismo · Las Heras, Mendoza</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script type="module">
@@ -70,7 +70,6 @@ body {
   background-position: 10px 8px, 45px 24px, 70px 14px;
   animation: moverCopos 14s linear infinite;
 }
-
 @keyframes moverCopos {
   0% { background-position: 0px 8px, 0px 24px, 0px 14px; }
   100% { background-position: 180px 8px, 260px 24px, 130px 14px; }
@@ -199,7 +198,7 @@ body {
       </div>
       <div class="flex flex-wrap gap-2 text-xs font-bold">
         <a href="#catalogo" class="btn-primary px-5 py-3">Ver Catálogo</a>
-        <a href="#servicios" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">Taller y Escuela</a>
+        <a href="#servicios" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">Taller y Escuela de Ciclismo</a>
       </div>
     </div>
   </section>
@@ -220,21 +219,43 @@ body {
       <div class="col-span-full text-center py-12 text-slate-400 text-sm">Cargando catálogo...</div>
     </div>
 
-    <!-- TALLER Y ESCUELA -->
-    <section id="servicios" class="grid md:grid-cols-2 gap-5 pt-6">
-      <div class="card p-6 border-t-4 border-t-orange-500 space-y-2">
+    <!-- TALLER Y ESCUELA DE CICLISMO -->
+    <section id="servicios" class="grid md:grid-cols-2 gap-5 pt-6 items-start">
+      <div class="card p-6 border-t-4 border-t-orange-500 space-y-3">
         <h3 class="text-lg font-extrabold"><i class="fa-solid fa-wrench text-orange-600"></i> Taller Mecánico</h3>
         <p class="text-sm text-slate-600">
           Service completo, centrado de ruedas, regulación de cambios y frenos hidráulicos o mecánicos.
         </p>
         <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza</p>
+
+        <form onsubmit="enviarConsultaTaller(event)" class="pt-2 space-y-2.5 border-t border-slate-100">
+          <p class="text-xs font-extrabold uppercase tracking-wide text-slate-700">Solicitar turno o presupuesto de taller</p>
+          <input id="tallerNombre" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Tu nombre">
+          <input id="tallerBici" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Tipo / modelo de bicicleta (ej: MTB rodado 29)">
+          <select id="tallerServicio" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="Service completo">Service completo</option>
+            <option value="Regulación de cambios y frenos">Regulación de cambios y frenos</option>
+            <option value="Centrado de ruedas / cubiertas">Centrado de ruedas / cubiertas</option>
+            <option value="Presupuesto / otra falla">Presupuesto / otra falla</option>
+          </select>
+          <textarea id="tallerDetalle" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Contanos qué necesita tu bici o cuándo preferís traerla..."></textarea>
+          <button type="submit" class="btn-primary w-full py-2.5 text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i class="fa-brands fa-whatsapp text-base"></i> Consultar Taller por WhatsApp
+          </button>
+        </form>
       </div>
-      <div class="card p-6 border-t-4 border-t-emerald-600 space-y-2">
-        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-person-biking text-emerald-700"></i> Escuela de Bicicletas</h3>
+
+      <div class="card p-6 border-t-4 border-t-emerald-600 space-y-3">
+        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-person-biking text-emerald-700"></i> Escuela de Ciclismo</h3>
         <p class="text-sm text-slate-600">
           Clases para niños y adultos. Podés venir con tu bicicleta propia o entrenar con bicicleta de la escuela.
         </p>
         <p class="text-xs text-slate-500">Consultá grupos y horarios disponibles</p>
+        <div class="pt-1">
+          <button type="button" onclick="consultarEscuelaWhatsApp()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold inline-flex items-center gap-2">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Consultar Escuela de Ciclismo
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -451,6 +472,29 @@ function renderProductos() {
       </article>
     `;
   }).join("");
+}
+
+function enviarConsultaTaller(e) {
+  e.preventDefault();
+  const nombre = document.getElementById("tallerNombre").value.trim();
+  const bici = document.getElementById("tallerBici").value.trim();
+  const servicio = document.getElementById("tallerServicio").value;
+  const detalle = document.getElementById("tallerDetalle").value.trim();
+
+  const mensaje = [
+    "Hola Avellaneda Bike! Quiero consultar por el *Taller Mecánico*:",
+    `• Nombre: ${nombre}`,
+    `• Bicicleta: ${bici}`,
+    `• Servicio: ${servicio}`,
+    detalle ? `• Detalle: ${detalle}` : ""
+  ].filter(Boolean).join("\n");
+
+  window.open(`https://wa.me/${WHATSAPP_TIENDA}?text=${encodeURIComponent(mensaje)}`, "_blank");
+}
+
+function consultarEscuelaWhatsApp() {
+  const mensaje = "Hola Avellaneda Bike! Quiero consultar por la *Escuela de Ciclismo* (grupos, edades y horarios disponibles).";
+  window.open(`https://wa.me/${WHATSAPP_TIENDA}?text=${encodeURIComponent(mensaje)}`, "_blank");
 }
 
 function agregarAlPedido(id) {
