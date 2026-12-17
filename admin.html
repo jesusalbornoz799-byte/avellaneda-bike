@@ -3,12 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Avellaneda Bike · Panel de Gestión</title>
+<title>Panel Admin · Avellaneda Bike · Las Heras, Mendoza</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  import {
+    getFirestore,
+    collection,
+    addDoc,
+    updateDoc,
+    deleteDoc,
+    doc,
+    onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyA9TBztnk10DJVU71Maba9fQ8QLi6bQxS0",
@@ -24,1474 +32,436 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     window.db = db;
-    window.firebaseDeps = { collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, getDocs };
-    window.firebaseError = null;
+    window.firebaseAdminStore = {
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot
+    };
+    window.dispatchEvent(new Event("adminFirebaseReady"));
   } catch (err) {
-    console.warn("Firebase aviso:", err);
-    window.firebaseError = err && err.message ? err.message : "Error de conexión";
-  } finally {
-    window.firebaseInitDone = true;
-    window.dispatchEvent(new Event("firebaseReady"));
+    console.warn("Firebase admin aviso:", err);
   }
 </script>
 <style>
 body {
-  background: linear-gradient(180deg, #fffaf5 0%, #f8fafc 50%, #f0fdf4 100%);
+  background: linear-gradient(180deg, #fffaf5 0%, #f8fafc 45%, #f0fdf4 100%);
   color: #0f172a;
 }
-.btn {
+.btn-primary {
   background: linear-gradient(135deg, #dc2626 0%, #ea580c 100%);
   color: #fff;
-  font-weight: 600;
-  padding: .5rem 1rem;
-  border-radius: .6rem;
+  font-weight: 700;
+  border-radius: .75rem;
   transition: .15s;
 }
-.btn:hover { filter: brightness(1.07); }
+.btn-primary:hover { filter: brightness(1.07); }
 .card {
   background: #fff;
   border-radius: 1rem;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
   border: 1px solid #f1f5f9;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
 }
-.inp {
-  width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: .6rem;
-  padding: .5rem .75rem;
-  background: #fff;
-}
-.inp:focus {
-  outline: 2px solid #ea580c;
-  border-color: transparent;
-}
-@media print {
-  body.imprimiendo-caja * { visibility: hidden; }
-  body.imprimiendo-caja #area-impresion,
-  body.imprimiendo-caja #area-impresion * { visibility: visible; }
-  body.imprimiendo-caja #area-impresion { position: absolute; left: 0; top: 0; width: 100%; }
 
-  body.imprimiendo-comanda * { visibility: hidden; }
-  body.imprimiendo-comanda #comanda-impresion-box,
-  body.imprimiendo-comanda #comanda-impresion-box * { visibility: visible; }
-  body.imprimiendo-comanda #comanda-impresion-box {
-    display: block !important;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 16px;
-    background: #fff;
-  }
+/* FRANJA NAVIDEÑA CON GUIRNALDA Y LUCES SOBRE FONDO BLANCO */
+.franja-navidad {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #f1f5f9;
+  height: 54px;
+}
+.copos-fondo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(203, 213, 225, 0.65) 1.5px, transparent 1.8px),
+    radial-gradient(circle, rgba(250, 204, 21, 0.45) 1.2px, transparent 1.6px),
+    radial-gradient(circle, rgba(148, 163, 184, 0.35) 1px, transparent 1.5px);
+  background-size: 90px 42px, 130px 54px, 65px 34px;
+  background-position: 10px 8px, 45px 24px, 70px 14px;
+  animation: moverCopos 14s linear infinite;
+}
+@keyframes moverCopos {
+  0% { background-position: 0px 8px, 0px 24px, 0px 14px; }
+  100% { background-position: 180px 8px, 260px 24px, 130px 14px; }
+}
+.guirnalda-luces {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  min-width: 960px;
+  width: 100%;
+  padding: 0 8px;
+}
+.foco-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+}
+.cable-arco {
+  width: 56px;
+  height: 12px;
+  border-bottom: 2px solid #14532d;
+  border-radius: 0 0 50% 50%;
+}
+.hoja-izq, .hoja-der {
+  position: absolute;
+  top: 7px;
+  width: 15px;
+  height: 7px;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  border-radius: 100% 0 100% 0;
+}
+.hoja-izq { left: 7px; transform: rotate(-18deg); }
+.hoja-der { right: 7px; transform: scaleX(-1) rotate(-18deg); }
+.casquillo {
+  width: 8px;
+  height: 6px;
+  background: #1e293b;
+  border-radius: 2px;
+  margin-top: -1px;
+  z-index: 2;
+}
+.bombilla {
+  width: 12px;
+  height: 18px;
+  border-radius: 45% 45% 55% 55%;
+  margin-top: -1px;
+  animation: parpadeoLuz 2.2s ease-in-out infinite alternate;
+}
+.bombilla.rojo { background: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.9); }
+.bombilla.amarillo { background: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.95); animation-delay: .3s; }
+.bombilla.verde { background: #22c55e; box-shadow: 0 0 12px rgba(34, 197, 94, 0.9); animation-delay: .6s; }
+.bombilla.celeste { background: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.9); animation-delay: .9s; }
+.bombilla.naranja { background: #fb923c; box-shadow: 0 0 12px rgba(251, 146, 60, 0.9); animation-delay: 1.2s; }
+.bombilla.violeta { background: #c084fc; box-shadow: 0 0 12px rgba(192, 132, 252, 0.9); animation-delay: 1.5s; }
+
+@keyframes parpadeoLuz {
+  0% { opacity: 0.55; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.06); }
 }
 </style>
 </head>
-<body class="p-4 sm:p-8">
+<body class="min-h-screen flex flex-col">
 
-  <!-- LOGIN + CREAR USUARIO JEFA -->
-  <div id="loginBox" class="max-w-md mx-auto mt-8 card p-6 border-t-4 border-t-red-600 space-y-5">
-    <div>
-      <span class="text-xs font-bold uppercase text-emerald-700">Perú 547, Las Heras, Mendoza</span>
-      <h1 class="text-2xl font-extrabold mt-1"><i class="fa-solid fa-bicycle text-red-600"></i> Avellaneda Bike</h1>
-      <p id="subtituloAcceso" class="text-sm text-slate-500">Ingresá al panel con tu usuario y contraseña</p>
-    </div>
-
-    <div id="selectorModoAcceso" class="flex gap-2 text-xs bg-slate-100 p-1 rounded-xl">
-      <button type="button" id="btnModoLogin" onclick="cambiarModoAcceso('login')" class="flex-1 py-2 rounded-lg bg-white font-bold shadow-sm">
-        Iniciar sesión
-      </button>
-      <button type="button" id="btnModoCrearJefa" onclick="cambiarModoAcceso('crearJefa')" class="flex-1 py-2 rounded-lg font-bold text-slate-600">
-        Crear usuario Jefa
-      </button>
-    </div>
-
-    <form id="formLogin" onsubmit="iniciarSesion(event)" class="space-y-3 text-sm">
-      <input id="loginUser" required class="inp" placeholder="Usuario (ej: jefa, venta, taller)">
-      <input id="loginPass" type="password" required class="inp" placeholder="Contraseña">
-      <p id="loginMsg" class="text-xs text-red-600 font-semibold hidden"></p>
-      <button type="submit" id="btnSubmitLogin" class="btn w-full py-2.5">Iniciar sesión</button>
-    </form>
-
-    <form id="formCrearJefaInicial" onsubmit="registrarUsuarioJefa(event)" class="space-y-3 text-sm hidden">
-      <p class="text-xs text-slate-600 bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg">
-        Creá el usuario y la contraseña para la <strong>Jefa</strong> (tendrá acceso a bicicletas, ventas, cierre de caja desde $0, taller, escuela y usuarios).
-      </p>
-      <input id="jefaNuevoUser" required class="inp" placeholder="Usuario de la Jefa (ej: jefa)">
-      <input id="jefaNuevaPass" type="password" required class="inp" placeholder="Contraseña de la Jefa">
-      <p id="crearJefaMsg" class="text-xs font-semibold hidden"></p>
-      <button type="submit" class="btn w-full py-2.5">Crear y entrar como Jefa</button>
-    </form>
-
-    <div class="flex items-center justify-between gap-2 pt-1">
-      <p id="estadoConexion" class="text-xs text-slate-500">Listo para ingresar · Caja en $0</p>
-      <button type="button" onclick="verificarEstadoConexion(true)" class="text-[11px] font-bold text-orange-700 hover:underline shrink-0">
-        Sincronizar
-      </button>
-    </div>
-  </div>
-
-  <!-- PANEL ADMIN -->
-  <div id="panelApp" class="hidden max-w-6xl mx-auto space-y-6">
-    <header class="card p-5 border-t-4 border-t-red-600 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-extrabold"><i class="fa-solid fa-bicycle text-red-600"></i> Avellaneda Bike · Panel</h1>
-        <p class="text-xs text-slate-500">
-          Usuario: <strong id="lblUsuario" class="uppercase text-slate-800"></strong> ·
-          Rol: <strong id="lblRol" class="uppercase text-emerald-700"></strong>
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2 text-xs">
-        <a href="index.html" target="_blank" class="px-3 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold">Ver Tienda ↗</a>
-        <button type="button" onclick="cerrarSesion()" class="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">Salir</button>
-      </div>
-    </header>
-
-    <nav class="flex flex-wrap gap-2 text-xs sm:text-sm">
-      <button type="button" id="btnTabBicis" onclick="abrirTab('bicis')" class="tab-btn px-4 py-2 rounded-lg bg-slate-200 font-bold">
-        <i class="fa-solid fa-bicycle"></i> Ingresar Bicicletas / Stock
-      </button>
-      <button type="button" id="btnTabVentas" onclick="abrirTab('ventas')" class="tab-btn px-4 py-2 rounded-lg bg-slate-200 font-bold">
-        <i class="fa-solid fa-cash-register"></i> Ventas
-      </button>
-      <button type="button" id="btnTabTaller" onclick="abrirTab('taller')" class="tab-btn px-4 py-2 rounded-lg bg-slate-200 font-bold">
-        <i class="fa-solid fa-wrench"></i> Taller
-      </button>
-      <button type="button" id="btnTabEscuela" onclick="abrirTab('escuela')" class="tab-btn px-4 py-2 rounded-lg bg-slate-200 font-bold">
-        <i class="fa-solid fa-person-biking"></i> Escuela
-      </button>
-      <button type="button" id="btnTabUsuarios" onclick="abrirTab('usuarios')" class="tab-btn px-4 py-2 rounded-lg bg-slate-200 font-bold">
-        <i class="fa-solid fa-users-gear"></i> Usuarios
-      </button>
-    </nav>
-
-    <!-- 1. INGRESAR BICICLETAS Y PRODUCTOS -->
-    <section id="tab-bicis" class="tab-panel hidden space-y-6">
-      <div class="card p-6 border-t-4 border-t-emerald-600">
-        <h2 class="text-lg font-extrabold mb-1"><i class="fa-solid fa-bicycle text-emerald-700"></i> Ingresar Bicicleta o Producto</h2>
-        <p class="text-xs text-slate-500 mb-4">Se publica en el catálogo y queda listo para cobrar en Ventas.</p>
-        <form onsubmit="guardarProducto(event)" class="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 text-sm">
-          <input name="nombre" required class="inp lg:col-span-2" placeholder="Nombre / Modelo de Bicicleta (ej: MTB R29)">
-          <select name="cat" class="inp">
-            <option value="Bicicletas">Bicicletas</option>
-            <option value="Repuestos">Repuestos</option>
-            <option value="Accesorios">Accesorios</option>
-          </select>
-          <input name="codigo" class="inp" placeholder="Código de barras">
-          <input name="precio" type="number" min="0" required class="inp" placeholder="Precio ($)">
-          <input name="stock" type="number" min="0" required class="inp" placeholder="Stock">
-          <input name="img" type="url" class="inp lg:col-span-5" placeholder="Link de imagen de la bicicleta (opcional)">
-          <button type="submit" class="btn">+ Ingresar</button>
-        </form>
-      </div>
-
-      <div class="card p-6 overflow-x-auto">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-          <h3 class="font-extrabold">Bicicletas y Productos Cargados</h3>
-          <input id="buscadorStock" oninput="renderStock()" class="inp sm:w-64 text-sm" placeholder="Buscar bici, categoría o código...">
-        </div>
-        <table class="w-full text-sm">
-          <thead class="bg-slate-50 border-b text-slate-600">
-            <tr>
-              <th class="text-left p-2.5">Código</th>
-              <th class="text-left p-2.5">Producto / Bicicleta</th>
-              <th class="text-left p-2.5">Categoría</th>
-              <th class="text-right p-2.5">Precio</th>
-              <th class="text-center p-2.5">Stock</th>
-              <th class="text-right p-2.5">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyStock" class="divide-y"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 2. VENTAS Y CAJA EN $0 -->
-    <section id="tab-ventas" class="tab-panel hidden grid lg:grid-cols-3 gap-6">
-      <div id="bloqueCobroVentas" class="lg:col-span-3 card p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-extrabold"><i class="fa-solid fa-barcode text-red-600"></i> Cobro Rápido · Lectora y Celular</h2>
-            <p class="text-xs text-slate-500">Agregá una o varias bicicletas en la misma orden (podés tocar <b>+2</b>, <b>+</b> o cargar otra bici).</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="badgeProximaOrden" class="px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-extrabold">
-              Próxima orden #0001
-            </span>
-            <button type="button" id="btnToggleCamara" onclick="toggleCamaraEscaner()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
-              <i class="fa-solid fa-camera"></i> Escanear con cámara
-            </button>
-          </div>
-        </div>
-
-        <div id="boxCamaraEscaner" class="hidden bg-slate-900 text-white p-3 rounded-xl space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span id="estadoCamara" class="text-emerald-300 font-semibold">Apuntá la cámara al código de barras...</span>
-            <button type="button" onclick="detenerCamaraEscaner()" class="px-2.5 py-1 bg-red-600 rounded font-bold">Cerrar cámara</button>
-          </div>
-          <video id="videoEscaner" class="w-full max-h-60 object-cover rounded-lg bg-black" playsinline muted></video>
-          <p class="text-[11px] text-slate-300">Si tu navegador del celular no lee códigos en vivo automáticamente, podés usar el campo de abajo o escribir el código.</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <input id="scanInput" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarParaCarrito();}" oninput="sugerirProductos()" class="inp flex-1 min-w-[200px]" placeholder="Escaneá con lectora, cámara o escribí el nombre de la bici...">
-          <button type="button" onclick="buscarParaCarrito(1)" class="btn">+ Agregar</button>
-          <button type="button" onclick="buscarParaCarrito(2)" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">+2 iguales</button>
-        </div>
-        <div id="sugerenciasVenta" class="grid sm:grid-cols-2 gap-2"></div>
-
-        <div class="border rounded-xl overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-slate-50 border-b">
-              <tr>
-                <th class="text-left p-2.5">Bicicleta / Detalle</th>
-                <th class="text-center p-2.5">Cant.</th>
-                <th class="text-right p-2.5">Subtotal</th>
-                <th class="p-2.5"></th>
-              </tr>
-            </thead>
-            <tbody id="tbodyCarrito" class="divide-y">
-              <tr><td colspan="4" class="p-5 text-center text-slate-400">Sin bicicletas ni productos en la orden actual</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- RESUMEN DE CAJA DEL TURNO (ARRANCA EN $0 PARA TODOS) -->
-        <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
-          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex flex-col">
-            <span class="text-slate-600 font-semibold">Efectivo turno</span>
-            <strong id="turnoEfectivo" class="text-sm text-emerald-700 font-extrabold">$0</strong>
-          </div>
-          <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100 flex flex-col">
-            <span class="text-slate-600 font-semibold">Transferencia turno</span>
-            <strong id="turnoTransf" class="text-sm text-blue-700 font-extrabold">$0</strong>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 flex flex-col">
-            <span class="text-slate-700 font-semibold">Caja actual</span>
-            <strong id="turnoTotal" class="text-sm text-slate-900 font-extrabold">$0</strong>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
-          <div class="flex items-center gap-2 text-sm">
-            <label class="font-bold">Pago:</label>
-            <select id="metodoPago" class="inp w-auto">
-              <option value="Efectivo">Efectivo</option>
-              <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-            </select>
-          </div>
-          <div class="flex items-center gap-4">
-            <span id="totalCarrito" class="text-2xl font-extrabold text-emerald-700">$0</span>
-            <button type="button" onclick="confirmarVenta()" class="btn py-2.5 px-5">Cobrar Orden</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- CIERRE DE CAJA (EXCLUSIVO DE LA JEFA · ARRANCA EN $0) -->
-      <div id="area-impresion" class="hidden card p-6 space-y-4">
-        <div class="flex justify-between items-center gap-2 flex-wrap">
-          <h3 class="font-extrabold text-lg">Cierre de Caja</h3>
-          <div class="flex gap-1.5">
-            <button type="button" onclick="imprimirCaja()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-bold">
-              <i class="fa-solid fa-print"></i> Imprimir
-            </button>
-            <button type="button" onclick="cerrarCajaDelDia()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold">
-              Cerrar Caja
-            </button>
-          </div>
-        </div>
-        <p class="text-xs text-slate-500">Avellaneda Bike · Perú 547, Las Heras, Mendoza</p>
-        <div class="space-y-2 text-sm">
-          <div class="flex justify-between p-2.5 bg-emerald-50 rounded-lg">
-            <span>Efectivo:</span><strong id="cajaEfectivo" class="text-emerald-700">$0</strong>
-          </div>
-          <div class="flex justify-between p-2.5 bg-blue-50 rounded-lg">
-            <span>Transferencia Bancaria:</span><strong id="cajaTransf" class="text-blue-700">$0</strong>
-          </div>
-          <div class="flex justify-between p-3 bg-slate-900 text-white rounded-lg font-extrabold">
-            <span>Total Caja:</span><span id="cajaTotal">$0</span>
-          </div>
+  <!-- HEADER -->
+  <header class="bg-white/90 backdrop-blur border-b sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center text-lg shadow">
+          <i class="fa-solid fa-sliders"></i>
         </div>
         <div>
-          <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Órdenes cobradas hoy</h4>
-          <ul id="listaVentas" class="space-y-2 max-h-60 overflow-y-auto text-xs"></ul>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Panel Admin · Avellaneda Bike</h1>
+          <p class="text-xs text-slate-500">Perú 547, Las Heras, Mendoza · Gestión de Catálogo y Stock</p>
         </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="./index.html" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-2">
+          <i class="fa-solid fa-store"></i>
+          <span>Ver Tienda</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- GUIRNALDA NAVIDEÑA DE LUCES -->
+    <div class="franja-navidad flex items-center">
+      <div class="copos-fondo"></div>
+      <div id="guirnaldaNavidad" class="guirnalda-luces" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+    <!-- RESUMEN RÁPIDO -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="card p-4 border-l-4 border-l-red-600">
+        <p class="text-xs font-bold uppercase text-slate-400">Productos cargados</p>
+        <p id="statTotalProductos" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="card p-4 border-l-4 border-l-emerald-600">
+        <p class="text-xs font-bold uppercase text-slate-400">Unidades en stock</p>
+        <p id="statTotalStock" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+      </div>
+      <div class="card p-4 border-l-4 border-l-amber-500">
+        <p class="text-xs font-bold uppercase text-slate-400">Sin stock</p>
+        <p id="statSinStock" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
       </div>
     </section>
 
-    <!-- 3. TALLER -->
-    <section id="tab-taller" class="tab-panel hidden space-y-6">
-      <div class="card p-6 border-t-4 border-t-orange-500">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-lg font-extrabold"><i class="fa-solid fa-wrench text-orange-600"></i> Ingresar Bicicleta al Taller</h2>
-          <span id="badgeProximaComanda" class="px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-xs font-extrabold">
-            Próxima comanda #0001
-          </span>
+    <div class="grid lg:grid-cols-3 gap-6 items-start">
+
+      <!-- FORMULARIO ALTA / EDICIÓN DE PRODUCTO -->
+      <section class="card p-5 border-t-4 border-t-red-600 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="tituloFormulario" class="text-base font-extrabold text-slate-900">
+            <i class="fa-solid fa-plus-circle text-red-600"></i> Nuevo producto
+          </h2>
+          <button type="button" id="btnCancelarEdicion" onclick="limpiarFormulario()" class="hidden text-xs font-bold text-slate-500 hover:text-slate-800">
+            Cancelar
+          </button>
         </div>
-        <form onsubmit="crearComandaTaller(event)" class="grid sm:grid-cols-2 lg:grid-cols-7 gap-3 text-sm">
-          <select name="cantBicis" class="inp">
-            <option value="1">1 bicicleta</option>
-            <option value="2">2 bicicletas</option>
-          </select>
-          <input name="bici" required class="inp lg:col-span-2" placeholder="Bicicleta / Modelo (ej: MTB R29, Playera)">
-          <input name="nombre" required class="inp" placeholder="Nombre del cliente">
-          <input name="tel" class="inp" placeholder="WhatsApp (ej: 261...)">
-          <input name="servicio" required class="inp" placeholder="Arreglo / Service">
-          <button type="submit" class="btn">+ Ingresar</button>
+
+        <form id="formProducto" onsubmit="guardarProducto(event)" class="space-y-3">
+          <input type="hidden" id="prodIdEdicion">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del producto</label>
+            <input id="prodNombre" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="Ej: Luces LED x1 unidad">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
+              <select id="prodCat" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="Bicicletas">Bicicletas</option>
+                <option value="Repuestos">Repuestos</option>
+                <option value="Accesorios" selected>Accesorios</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Precio ($)</label>
+              <input id="prodPrecio" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="8000">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Stock</label>
+              <input id="prodStock" type="number" min="0" step="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="10">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">URL de imagen (opcional)</label>
+              <input id="prodImg" type="url" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" placeholder="https://...">
+            </div>
+          </div>
+
+          <button type="submit" id="btnGuardarProducto" class="btn-primary w-full py-2.5 text-sm">
+            Guardar en Firestore
+          </button>
         </form>
-      </div>
 
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-4 bg-amber-50/60 space-y-3">
-          <h3 class="font-extrabold text-amber-900">⏳ Pendientes</h3>
-          <div id="tallerPendiente" class="space-y-3"></div>
+        <p id="estadoGuardado" class="text-xs text-slate-500 min-h-[1rem]"></p>
+      </section>
+
+      <!-- LISTADO DE PRODUCTOS -->
+      <section class="lg:col-span-2 card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base font-extrabold text-slate-900">
+            <i class="fa-solid fa-boxes-stacked text-emerald-700"></i> Productos en Firestore (`products`)
+          </h2>
+          <input id="buscadorAdmin" oninput="renderTablaProductos()" class="w-full sm:w-60 border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-white" placeholder="Buscar producto...">
         </div>
-        <div class="card p-4 bg-blue-50/60 space-y-3">
-          <h3 class="font-extrabold text-blue-900">🔧 En Proceso</h3>
-          <div id="tallerProceso" class="space-y-3"></div>
+
+        <div id="listaAdminProductos" class="space-y-3">
+          <p class="text-center py-10 text-slate-400 text-sm">Cargando productos...</p>
         </div>
-        <div class="card p-4 bg-emerald-50/60 space-y-3">
-          <h3 class="font-extrabold text-emerald-900">✅ Entregados</h3>
-          <div id="tallerEntregado" class="space-y-3"></div>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 4. ESCUELA -->
-    <section id="tab-escuela" class="tab-panel hidden space-y-6">
-      <div class="card p-6">
-        <h2 class="text-lg font-extrabold mb-3"><i class="fa-solid fa-person-biking text-emerald-700"></i> Nuevo Alumno</h2>
-        <form onsubmit="crearAlumno(event)" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
-          <input name="nombre" required class="inp" placeholder="Nombre y apellido">
-          <input name="tel" class="inp" placeholder="WhatsApp">
-          <input name="grupo" class="inp" placeholder="Grupo / Horario">
-          <select name="bici" class="inp">
-            <option value="Bici propia">Bici propia</option>
-            <option value="Bici de la escuela">Bici de la escuela</option>
-          </select>
-          <button type="submit" class="btn">+ Inscribir</button>
-        </form>
-      </div>
+    </div>
+  </main>
 
-      <div class="card p-6 overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-slate-50 border-b">
-            <tr>
-              <th class="text-left p-2.5">Alumno</th>
-              <th class="text-left p-2.5">Grupo</th>
-              <th class="text-left p-2.5">Bicicleta</th>
-              <th class="text-center p-2.5">Asistencias</th>
-              <th class="text-center p-2.5">Cuota</th>
-              <th class="text-right p-2.5">Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyAlumnos" class="divide-y"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 5. USUARIOS -->
-    <section id="tab-usuarios" class="tab-panel hidden space-y-6">
-      <div class="card p-6">
-        <h2 class="text-lg font-extrabold mb-3">Crear Usuario</h2>
-        <form onsubmit="crearUsuario(event)" class="grid sm:grid-cols-4 gap-3 text-sm">
-          <input name="username" required class="inp" placeholder="Usuario">
-          <input name="password" required class="inp" placeholder="Contraseña">
-          <select name="role" class="inp">
-            <option value="jefa">Jefa (Bicicletas, Ventas, Caja, Taller, Escuela y Usuarios)</option>
-            <option value="venta">Ventas (Bicicletas, Ventas y Escuela)</option>
-            <option value="taller">Taller (Solo Comandas)</option>
-          </select>
-          <button type="submit" class="btn">Guardar Usuario</button>
-        </form>
-      </div>
-      <div class="card p-6">
-        <ul id="listaUsuarios" class="divide-y text-sm"></ul>
-      </div>
-    </section>
-  </div>
-
-  <!-- CONTENEDOR OCULTO PARA IMPRIMIR COMANDA DE TALLER -->
-  <div id="comanda-impresion-box" class="hidden"></div>
-
-  <div id="toastAdmin" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2 rounded-lg z-[70] hidden shadow-xl"></div>
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 text-slate-300 mt-12 py-6 px-4 text-xs">
+    <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <p><strong>Avellaneda Bike</strong> · Perú 547, Las Heras, Mendoza</p>
+      <p class="text-slate-400">Los cambios en el catálogo se sincronizan con la tienda.</p>
+    </div>
+  </footer>
 
 <script>
-let sesion = null;
-let listaProductos = [];
-let listaVentas = []; // Arranca en [] -> caja en $0 para todos
-let listaTaller = [];
-let listaAlumnos = [];
-let listaUsuarios = [];
-let carrito = [];
-let listenersCargados = false;
+let listaProductosAdmin = [];
 
-let streamCamara = null;
-let loopEscanerId = null;
-let detectorBarras = null;
-let ultimoCodigoLeido = "";
-let ultimoCodigoTimestamp = 0;
-
-const USUARIOS_RESPALDO_KEY = "avellaneda_bike_users_backup";
-const JEFA_CREADA_KEY = "avellaneda_bike_jefa_created";
-
-function mostrarToastAdmin(msg) {
-  const t = document.getElementById("toastAdmin");
-  if (!t) return;
-  t.innerText = msg;
-  t.classList.remove("hidden");
-  setTimeout(() => t.classList.add("hidden"), 2800);
-}
-
-function conTimeout(promesa, ms = 3000) {
-  return Promise.race([
-    promesa,
-    new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera")), ms))
-  ]);
-}
-
-function imprimirCaja() {
-  document.body.classList.remove("imprimiendo-comanda");
-  document.body.classList.add("imprimiendo-caja");
-  window.print();
-  setTimeout(() => document.body.classList.remove("imprimiendo-caja"), 500);
-}
-
-async function cerrarCajaDelDia() {
-  if (!sesion || sesion.role !== "jefa") return;
-  if (listaVentas.length === 0) {
-    renderCaja();
-    return mostrarToastAdmin("La caja ya está en $0");
+function renderGuirnaldaNavidad() {
+  const cont = document.getElementById("guirnaldaNavidad");
+  if (!cont) return;
+  const colores = ["rojo", "amarillo", "verde", "celeste", "naranja", "violeta"];
+  const cantidad = 24;
+  let html = "";
+  for (let i = 0; i < cantidad; i++) {
+    const color = colores[i % colores.length];
+    html += `
+      <div class="foco-item">
+        <div class="cable-arco"></div>
+        <span class="hoja-izq"></span>
+        <span class="hoja-der"></span>
+        <span class="casquillo"></span>
+        <span class="bombilla ${color}"></span>
+      </div>
+    `;
   }
-
-  const confirmar = confirm(
-    "¿Cerrar la caja del día? Se borrarán los cobros registrados hoy para que la caja vuelva a $0."
-  );
-  if (!confirmar) return;
-
-  try {
-    if (window.db && window.firebaseDeps) {
-      const { doc, deleteDoc } = window.firebaseDeps;
-      for (const v of listaVentas) {
-        if (v.id && !String(v.id).startsWith("local_")) {
-          await conTimeout(deleteDoc(doc(window.db, "sales", v.id)), 3500);
-        }
-      }
-    }
-    listaVentas = [];
-    renderCaja();
-    actualizarBadgeOrden();
-    mostrarToastAdmin("Caja cerrada. Todo volvió a $0.");
-  } catch (err) {
-    console.warn("Aviso al cerrar caja:", err);
-    listaVentas = [];
-    renderCaja();
-    actualizarBadgeOrden();
-    mostrarToastAdmin("Caja reiniciada a $0.");
-  }
+  cont.innerHTML = html;
 }
 
-function obtenerSiguienteNumeroOrden() {
-  const maxExistente = listaVentas.reduce((max, v) => {
-    const n = Number(v.ordenNum) || 0;
-    return n > max ? n : max;
-  }, 0);
-  const siguiente = maxExistente + 1;
-  return {
-    numero: siguiente,
-    etiqueta: "#" + String(siguiente).padStart(4, "0")
-  };
-}
+renderGuirnaldaNavidad();
 
-function obtenerSiguienteNumeroComanda() {
-  const maxExistente = listaTaller.reduce((max, t) => {
-    const n = Number(t.comandaNum) || 0;
-    return n > max ? n : max;
-  }, 0);
-  const siguiente = maxExistente + 1;
-  return {
-    numero: siguiente,
-    etiqueta: "#" + String(siguiente).padStart(4, "0")
-  };
-}
+function conectarAdminCatalogo() {
+  if (!window.db || !window.firebaseAdminStore) return;
+  const { collection, onSnapshot } = window.firebaseAdminStore;
 
-function actualizarBadgeOrden() {
-  const badge = document.getElementById("badgeProximaOrden");
-  if (!badge) return;
-  const { etiqueta } = obtenerSiguienteNumeroOrden();
-  badge.textContent = `Próxima orden ${etiqueta}`;
-}
-
-function actualizarBadgeComanda() {
-  const badge = document.getElementById("badgeProximaComanda");
-  if (!badge) return;
-  const { etiqueta } = obtenerSiguienteNumeroComanda();
-  badge.textContent = `Próxima comanda ${etiqueta}`;
-}
-
-function leerRespaldoLocal() {
-  try {
-    return JSON.parse(localStorage.getItem(USUARIOS_RESPALDO_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function guardarRespaldoLocal(userObj) {
-  const actual = leerRespaldoLocal().filter(u => u.username.toLowerCase() !== userObj.username.toLowerCase());
-  actual.push(userObj);
-  localStorage.setItem(USUARIOS_RESPALDO_KEY, JSON.stringify(actual));
-}
-
-function jefaYaFueCreada() {
-  return localStorage.getItem(JEFA_CREADA_KEY) === "true" ||
-    leerRespaldoLocal().some(u => (u.role || "").toLowerCase() === "jefa");
-}
-
-function ocultarBotonCrearJefa() {
-  localStorage.setItem(JEFA_CREADA_KEY, "true");
-  const btnCrear = document.getElementById("btnModoCrearJefa");
-  const formCrear = document.getElementById("formCrearJefaInicial");
-  const formLogin = document.getElementById("formLogin");
-  const selector = document.getElementById("selectorModoAcceso");
-  const subtitulo = document.getElementById("subtituloAcceso");
-
-  if (btnCrear) btnCrear.remove();
-  if (formCrear) formCrear.remove();
-  if (selector) selector.className = "flex text-xs bg-slate-100 p-1 rounded-xl";
-  if (formLogin) formLogin.classList.remove("hidden");
-  if (subtitulo) subtitulo.textContent = "Ingresá al panel con tu usuario y contraseña";
-}
-
-function esperarFirebase(timeoutMs = 2000) {
-  return new Promise((resolve) => {
-    if (window.db && window.firebaseDeps) return resolve(true);
-    if (window.firebaseInitDone || window.firebaseError) return resolve(false);
-
-    let terminado = false;
-    const onReady = () => {
-      if (terminado) return;
-      terminado = true;
-      clearTimeout(timer);
-      resolve(Boolean(window.db && window.firebaseDeps));
-    };
-
-    const timer = setTimeout(() => {
-      if (terminado) return;
-      terminado = true;
-      window.removeEventListener("firebaseReady", onReady);
-      resolve(Boolean(window.db && window.firebaseDeps));
-    }, timeoutMs);
-
-    window.addEventListener("firebaseReady", onReady, { once: true });
+  onSnapshot(collection(window.db, "products"), (snap) => {
+    listaProductosAdmin = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    actualizarEstadisticas();
+    renderTablaProductos();
+  }, (err) => {
+    console.error("Error escuchando products en admin:", err);
+    document.getElementById("listaAdminProductos").innerHTML =
+      '<p class="text-center py-8 text-red-600 text-sm">No se pudieron cargar los productos desde Firestore.</p>';
   });
 }
 
-async function verificarEstadoConexion(forzarReintento = false) {
-  const estado = document.getElementById("estadoConexion");
-  if (!estado) return;
-
-  estado.textContent = forzarReintento ? "Sincronizando..." : "Comprobando conexión...";
-  estado.className = "text-xs text-slate-500 font-medium";
-
-  const ok = await esperarFirebase(forzarReintento ? 1500 : 2000);
-  if (!ok) {
-    estado.textContent = "Listo para ingresar · Caja en $0";
-    estado.className = "text-xs text-emerald-700 font-medium";
-    return;
-  }
-
-  try {
-    const { collection, getDocs } = window.firebaseDeps;
-    const snap = await conTimeout(getDocs(collection(window.db, "users")), 2500);
-    estado.textContent = "Conectado · Caja en $0";
-    estado.className = "text-xs text-emerald-700 font-medium";
-
-    const existeJefaEnNube = snap.docs.some(d => (d.data().role || "").toLowerCase() === "jefa");
-    if (existeJefaEnNube) {
-      ocultarBotonCrearJefa();
-    } else if (!jefaYaFueCreada()) {
-      cambiarModoAcceso("crearJefa");
-    }
-  } catch {
-    estado.textContent = "Listo para ingresar · Caja en $0";
-    estado.className = "text-xs text-emerald-700 font-medium";
-  }
+if (window.db && window.firebaseAdminStore) {
+  conectarAdminCatalogo();
+} else {
+  window.addEventListener("adminFirebaseReady", conectarAdminCatalogo, { once: true });
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-  if (jefaYaFueCreada()) {
-    ocultarBotonCrearJefa();
-  }
-  renderCaja();
-  verificarEstadoConexion(false);
-});
+function actualizarEstadisticas() {
+  const totalProd = listaProductosAdmin.length;
+  const totalStock = listaProductosAdmin.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
+  const sinStock = listaProductosAdmin.filter(p => (Number(p.stock) || 0) <= 0).length;
 
-function cambiarModoAcceso(modo) {
-  if (modo === "crearJefa" && jefaYaFueCreada()) {
-    ocultarBotonCrearJefa();
-    return;
-  }
-  const fLogin = document.getElementById("formLogin");
-  const fCrear = document.getElementById("formCrearJefaInicial");
-  const bLogin = document.getElementById("btnModoLogin");
-  const bCrear = document.getElementById("btnModoCrearJefa");
-
-  if (modo === "crearJefa" && fCrear && bCrear) {
-    fLogin.classList.add("hidden");
-    fCrear.classList.remove("hidden");
-    bCrear.className = "flex-1 py-2 rounded-lg bg-white font-bold shadow-sm";
-    bLogin.className = "flex-1 py-2 rounded-lg font-bold text-slate-600";
-  } else if (fLogin && bLogin) {
-    if (fCrear) fCrear.classList.add("hidden");
-    fLogin.classList.remove("hidden");
-    bLogin.className = "flex-1 py-2 rounded-lg bg-white font-bold shadow-sm";
-    if (bCrear) bCrear.className = "flex-1 py-2 rounded-lg font-bold text-slate-600";
-  }
+  document.getElementById("statTotalProductos").textContent = totalProd;
+  document.getElementById("statTotalStock").textContent = totalStock;
+  document.getElementById("statSinStock").textContent = sinStock;
 }
 
-async function registrarUsuarioJefa(e) {
-  e.preventDefault();
-  const username = document.getElementById("jefaNuevoUser").value.trim().toLowerCase();
-  const password = document.getElementById("jefaNuevaPass").value.trim();
-  if (!username || !password) return;
+function renderTablaProductos() {
+  const cont = document.getElementById("listaAdminProductos");
+  const q = (document.getElementById("buscadorAdmin").value || "").toLowerCase();
 
-  const nuevoUser = { username, password, role: "jefa" };
-  guardarRespaldoLocal(nuevoUser);
-  ocultarBotonCrearJefa();
-
-  sesion = nuevoUser;
-  activarPanel();
-
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { collection, addDoc } = window.firebaseDeps;
-      await conTimeout(addDoc(collection(window.db, "users"), nuevoUser), 2500);
-    } catch (err) {
-      console.warn("Aviso al guardar Jefa:", err);
-    }
-  }
-}
-
-async function iniciarSesion(e) {
-  e.preventDefault();
-  const btn = document.getElementById("btnSubmitLogin");
-  const u = document.getElementById("loginUser").value.trim().toLowerCase();
-  const p = document.getElementById("loginPass").value.trim();
-  const msg = document.getElementById("loginMsg");
-  msg.classList.add("hidden");
-
-  if (btn) btn.disabled = true;
-
-  try {
-    const candidatos = [...leerRespaldoLocal()];
-
-    if (window.db && window.firebaseDeps) {
-      try {
-        const { collection, getDocs } = window.firebaseDeps;
-        const snap = await conTimeout(getDocs(collection(window.db, "users")), 2000);
-        snap.forEach(d => candidatos.push({ id: d.id, ...d.data() }));
-      } catch {
-        // Continúa con usuarios locales sin bloquear
-      }
-    }
-
-    const encontrado = candidatos.find(
-      item => (item.username || "").toLowerCase() === u && String(item.password || "") === p
-    );
-
-    if (!encontrado) {
-      msg.textContent = "Usuario o contraseña incorrectos.";
-      msg.classList.remove("hidden");
-      return;
-    }
-
-    sesion = encontrado;
-    activarPanel();
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-function activarPanel() {
-  // Arranca la sesión con la caja en $0 tanto para ventas como para la jefa
-  listaVentas = [];
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("panelApp").classList.remove("hidden");
-  document.getElementById("lblUsuario").innerText = sesion.username;
-  document.getElementById("lblRol").innerText = sesion.role;
-
-  configurarPermisos(sesion.role);
-  renderCaja();
-  conectarTiempoReal();
-  actualizarBadgeOrden();
-  actualizarBadgeComanda();
-}
-
-function cerrarSesion() {
-  detenerCamaraEscaner();
-  sesion = null;
-  carrito = [];
-  listaVentas = [];
-  renderCarrito();
-  renderCaja();
-  document.getElementById("panelApp").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("loginPass").value = "";
-  if (jefaYaFueCreada()) {
-    ocultarBotonCrearJefa();
-  }
-}
-
-function configurarPermisos(rol) {
-  const bBicis = document.getElementById("btnTabBicis");
-  const bVentas = document.getElementById("btnTabVentas");
-  const bTaller = document.getElementById("btnTabTaller");
-  const bEscuela = document.getElementById("btnTabEscuela");
-  const bUsuarios = document.getElementById("btnTabUsuarios");
-
-  const bloqueCobro = document.getElementById("bloqueCobroVentas");
-  const areaCaja = document.getElementById("area-impresion");
-
-  [bBicis, bVentas, bTaller, bEscuela, bUsuarios].forEach(b => b.classList.add("hidden"));
-
-  if (rol === "jefa") {
-    [bBicis, bVentas, bTaller, bEscuela, bUsuarios].forEach(b => b.classList.remove("hidden"));
-    bloqueCobro.className = "lg:col-span-2 card p-6 space-y-4";
-    areaCaja.classList.remove("hidden");
-    abrirTab("bicis");
-  } else if (rol === "venta") {
-    [bBicis, bVentas, bEscuela].forEach(b => b.classList.remove("hidden"));
-    bloqueCobro.className = "lg:col-span-3 card p-6 space-y-4";
-    areaCaja.classList.add("hidden");
-    abrirTab("ventas");
-  } else if (rol === "taller") {
-    [bTaller].forEach(b => b.classList.remove("hidden"));
-    bloqueCobro.className = "lg:col-span-3 card p-6 space-y-4";
-    areaCaja.classList.add("hidden");
-    abrirTab("taller");
-  }
-}
-
-function abrirTab(nombre) {
-  if (nombre !== "ventas") {
-    detenerCamaraEscaner();
-  }
-  document.querySelectorAll(".tab-panel").forEach(s => s.classList.add("hidden"));
-  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("bg-slate-900", "text-white"));
-  document.getElementById("tab-" + nombre).classList.remove("hidden");
-  const mapBtn = { bicis: "btnTabBicis", ventas: "btnTabVentas", taller: "btnTabTaller", escuela: "btnTabEscuela", usuarios: "btnTabUsuarios" };
-  document.getElementById(mapBtn[nombre]).classList.add("bg-slate-900", "text-white");
-  if (nombre === "ventas") {
-    renderCaja();
-    actualizarBadgeOrden();
-    setTimeout(() => document.getElementById("scanInput")?.focus(), 80);
-  } else if (nombre === "taller") {
-    actualizarBadgeComanda();
-  }
-}
-
-function conectarTiempoReal() {
-  listaUsuarios = leerRespaldoLocal();
-  renderUsuarios();
-  renderStock();
-  renderCaja();
-  renderTaller();
-  renderEscuela();
-
-  if (!window.db || !window.firebaseDeps || listenersCargados) return;
-  listenersCargados = true;
-
-  try {
-    const { collection, onSnapshot } = window.firebaseDeps;
-
-    onSnapshot(collection(window.db, "products"), snap => {
-      listaProductos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderStock();
-    }, err => console.warn("Error products:", err));
-
-    onSnapshot(collection(window.db, "taller"), snap => {
-      listaTaller = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
-      actualizarBadgeComanda();
-      renderTaller();
-    }, err => console.warn("Error taller:", err));
-
-    onSnapshot(collection(window.db, "escuela_alumnos"), snap => {
-      listaAlumnos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderEscuela();
-    }, err => console.warn("Error escuela:", err));
-
-    onSnapshot(collection(window.db, "users"), snap => {
-      const nube = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const mapa = new Map();
-      [...leerRespaldoLocal(), ...nube].forEach(u => mapa.set(u.username.toLowerCase(), u));
-      listaUsuarios = Array.from(mapa.values());
-      renderUsuarios();
-    }, err => console.warn("Error users:", err));
-  } catch (err) {
-    console.warn("Error listeners:", err);
-  }
-}
-
-// ESCÁNER DE CÁMARA
-async function toggleCamaraEscaner() {
-  const box = document.getElementById("boxCamaraEscaner");
-  if (!box.classList.contains("hidden")) {
-    detenerCamaraEscaner();
-    return;
-  }
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert("Este navegador no permite abrir la cámara directamente.");
-    return;
-  }
-
-  const estado = document.getElementById("estadoCamara");
-  box.classList.remove("hidden");
-  estado.textContent = "Abriendo cámara...";
-
-  try {
-    streamCamara = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    });
-    const video = document.getElementById("videoEscaner");
-    video.srcObject = streamCamara;
-    await video.play();
-
-    if ("BarcodeDetector" in window) {
-      try {
-        detectorBarras = new BarcodeDetector({
-          formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"]
-        });
-        estado.textContent = "Cámara activa · Enfocá el código de barras";
-        iniciarBucleDeteccion(video);
-      } catch {
-        detectorBarras = null;
-        estado.textContent = "Cámara activa · Escribí o pegá el código leído abajo";
-      }
-    } else {
-      detectorBarras = null;
-      estado.textContent = "Cámara activa · Enfocá y escribí o pegá el código en el buscador";
-    }
-  } catch {
-    alert("No se pudo acceder a la cámara.");
-    detenerCamaraEscaner();
-  }
-}
-
-function iniciarBucleDeteccion(video) {
-  if (loopEscanerId) cancelAnimationFrame(loopEscanerId);
-
-  const detectar = async () => {
-    if (!streamCamara || video.paused || video.ended) return;
-    if (detectorBarras && video.readyState >= 2) {
-      try {
-        const codigos = await detectorBarras.detect(video);
-        if (codigos && codigos.length > 0 && codigos[0].rawValue) {
-          const valor = String(codigos[0].rawValue).trim();
-          const ahora = Date.now();
-          if (valor && (valor !== ultimoCodigoLeido || ahora - ultimoCodigoTimestamp > 1800)) {
-            ultimoCodigoLeido = valor;
-            ultimoCodigoTimestamp = ahora;
-            const input = document.getElementById("scanInput");
-            input.value = valor;
-            procesarCodigoEscaneado(valor);
-          }
-        }
-      } catch {}
-    }
-    loopEscanerId = requestAnimationFrame(detectar);
-  };
-
-  loopEscanerId = requestAnimationFrame(detectar);
-}
-
-function detenerCamaraEscaner() {
-  if (loopEscanerId) {
-    cancelAnimationFrame(loopEscanerId);
-    loopEscanerId = null;
-  }
-  if (streamCamara) {
-    streamCamara.getTracks().forEach(t => t.stop());
-    streamCamara = null;
-  }
-  const video = document.getElementById("videoEscaner");
-  if (video) video.srcObject = null;
-  const box = document.getElementById("boxCamaraEscaner");
-  if (box) box.classList.add("hidden");
-}
-
-function procesarCodigoEscaneado(codigoRaw) {
-  const q = String(codigoRaw || "").trim().toLowerCase();
-  if (!q) return;
-  const exacto = listaProductos.find(
-    p => (p.codigo || "").trim().toLowerCase() === q || (p.nombre || "").trim().toLowerCase() === q
+  const filtrados = listaProductosAdmin.filter(p =>
+    (p.nombre || "").toLowerCase().includes(q) || (p.cat || "").toLowerCase().includes(q)
   );
-  if (exacto) {
-    agregarCarrito(exacto.id, 1);
-    document.getElementById("estadoCamara").textContent = `Agregado: ${exacto.nombre}`;
-  } else {
-    sugerirProductos();
-    document.getElementById("estadoCamara").textContent = `Código leído: ${codigoRaw}`;
-  }
-}
 
-// 1. BICICLETAS / STOCK
-async function guardarProducto(e) {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const nuevoProd = {
-    nombre: fd.get("nombre").trim(),
-    cat: fd.get("cat"),
-    codigo: fd.get("codigo").trim(),
-    precio: Number(fd.get("precio")) || 0,
-    stock: Number(fd.get("stock")) || 0,
-    img: fd.get("img").trim()
-  };
-
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { addDoc, collection } = window.firebaseDeps;
-      await conTimeout(addDoc(collection(window.db, "products"), nuevoProd), 3000);
-    } catch {
-      listaProductos.unshift({ id: "local_" + Date.now(), ...nuevoProd });
-      renderStock();
-    }
-  } else {
-    listaProductos.unshift({ id: "local_" + Date.now(), ...nuevoProd });
-    renderStock();
-  }
-  e.target.reset();
-  mostrarToastAdmin("Producto / bicicleta guardado");
-}
-
-function renderStock() {
-  const q = (document.getElementById("buscadorStock").value || "").toLowerCase();
-  const tbody = document.getElementById("tbodyStock");
-  tbody.innerHTML = listaProductos
-    .filter(p => (p.nombre || "").toLowerCase().includes(q) || (p.cat || "").toLowerCase().includes(q) || (p.codigo || "").toLowerCase().includes(q))
-    .map(p => `
-      <tr>
-        <td class="p-2.5 text-xs font-mono text-slate-500">${p.codigo || "-"}</td>
-        <td class="p-2.5 font-bold">${p.nombre}</td>
-        <td class="p-2.5 text-xs">${p.cat || "-"}</td>
-        <td class="p-2.5 text-right font-bold">$${(Number(p.precio) || 0).toLocaleString()}</td>
-        <td class="p-2.5 text-center">
-          <button onclick="cambiarStock('${p.id}', -1)" class="px-2 bg-slate-200 rounded font-bold">-</button>
-          <span class="mx-2 font-bold ${(Number(p.stock) || 0) <= 1 ? "text-red-600" : ""}">${p.stock}</span>
-          <button onclick="cambiarStock('${p.id}', 1)" class="px-2 bg-slate-200 rounded font-bold">+</button>
-        </td>
-        <td class="p-2.5 text-right">
-          <button onclick="borrarProducto('${p.id}')" class="text-xs text-red-600 font-bold">Borrar</button>
-        </td>
-      </tr>
-    `).join("");
-}
-
-async function cambiarStock(id, delta) {
-  const prod = listaProductos.find(p => p.id === id);
-  if (!prod) return;
-  const nuevoStock = Math.max(0, (Number(prod.stock) || 0) + delta);
-  if (window.db && window.firebaseDeps && !String(id).startsWith("local_")) {
-    try {
-      const { doc, updateDoc } = window.firebaseDeps;
-      await conTimeout(updateDoc(doc(window.db, "products", id), { stock: nuevoStock }), 3000);
-    } catch {
-      prod.stock = nuevoStock;
-      renderStock();
-    }
-  } else {
-    prod.stock = nuevoStock;
-    renderStock();
-  }
-}
-
-async function borrarProducto(id) {
-  if (!confirm("¿Eliminar este producto?")) return;
-  if (window.db && window.firebaseDeps && !String(id).startsWith("local_")) {
-    try {
-      const { doc, deleteDoc } = window.firebaseDeps;
-      await conTimeout(deleteDoc(doc(window.db, "products", id)), 3000);
-    } catch {
-      listaProductos = listaProductos.filter(p => p.id !== id);
-      renderStock();
-    }
-  } else {
-    listaProductos = listaProductos.filter(p => p.id !== id);
-    renderStock();
-  }
-}
-
-// 2. VENTAS Y CAJA EN $0
-function sugerirProductos() {
-  const q = document.getElementById("scanInput").value.trim().toLowerCase();
-  const box = document.getElementById("sugerenciasVenta");
-  if (!q) { box.innerHTML = ""; return; }
-  box.innerHTML = listaProductos
-    .filter(p => (p.nombre || "").toLowerCase().includes(q) || (p.codigo || "").toLowerCase().includes(q))
-    .slice(0, 6)
-    .map(p => `
-      <div class="p-2 border rounded-lg text-xs hover:bg-emerald-50 flex items-center justify-between gap-2">
-        <button type="button" onclick="agregarCarrito('${p.id}', 1)" class="text-left flex-1">
-          <b>${p.nombre}</b> (${p.stock} u.)
-          <strong class="block text-emerald-700">$${(Number(p.precio) || 0).toLocaleString()}</strong>
-        </button>
-        <button type="button" onclick="agregarCarrito('${p.id}', 2)" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 font-bold text-[11px]">
-          +2
-        </button>
-      </div>
-    `).join("");
-}
-
-function buscarParaCarrito(cantidad = 1) {
-  const q = document.getElementById("scanInput").value.trim();
-  if (!q) return;
-  const exacto = listaProductos.find(
-    p => (p.codigo || "").trim().toLowerCase() === q.toLowerCase() || (p.nombre || "").trim().toLowerCase() === q.toLowerCase()
-  );
-  if (exacto) {
-    agregarCarrito(exacto.id, cantidad);
-  } else {
-    sugerirProductos();
-  }
-}
-
-function agregarCarrito(id, cantidadExtra = 1) {
-  const p = listaProductos.find(x => x.id === id);
-  const stockDisp = Number(p?.stock) || 0;
-  if (!p || stockDisp <= 0) return alert("Sin stock disponible");
-
-  const existe = carrito.find(c => c.id === id);
-  const cantActual = existe ? existe.cant : 0;
-  const cantNueva = cantActual + cantidadExtra;
-
-  if (cantNueva > stockDisp) {
-    return alert(`Solo hay ${stockDisp} unidad(es) disponible(s) de ${p.nombre}.`);
-  }
-
-  if (existe) {
-    existe.cant = cantNueva;
-  } else {
-    carrito.push({ id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, cant: cantidadExtra });
-  }
-
-  const input = document.getElementById("scanInput");
-  input.value = "";
-  input.focus();
-  document.getElementById("sugerenciasVenta").innerHTML = "";
-  renderCarrito();
-}
-
-function ajustarCantidadCarrito(index, delta) {
-  const item = carrito[index];
-  if (!item) return;
-  const prod = listaProductos.find(p => p.id === item.id);
-  const stockDisp = Number(prod?.stock) || item.cant;
-  const nuevaCant = item.cant + delta;
-
-  if (nuevaCant <= 0) {
-    carrito.splice(index, 1);
-    renderCarrito();
+  if (filtrados.length === 0) {
+    cont.innerHTML = '<p class="text-center py-8 text-slate-400 text-sm">No hay productos que coincidan con la búsqueda.</p>';
     return;
   }
-  if (nuevaCant > stockDisp) {
-    return alert(`Solo hay ${stockDisp} unidad(es) disponible(s) de ${item.nombre}.`);
-  }
-  item.cant = nuevaCant;
-  renderCarrito();
-}
 
-function renderCarrito() {
-  const tbody = document.getElementById("tbodyCarrito");
-  if (carrito.length === 0) {
-    tbody.innerHTML = "<tr><td colspan=\"4\" class=\"p-5 text-center text-slate-400\">Sin bicicletas ni productos en la orden actual</td></tr>";
-    document.getElementById("totalCarrito").innerText = "$0";
-    return;
-  }
-  let total = 0;
-  tbody.innerHTML = carrito.map((c, i) => {
-    const sub = c.precio * c.cant;
-    total += sub;
+  cont.innerHTML = filtrados.map(p => {
+    const precio = Number(p.precio) || 0;
+    const stock = Number(p.stock) || 0;
+
     return `
-      <tr>
-        <td class="p-2.5 font-semibold">${c.nombre}</td>
-        <td class="p-2.5 text-center whitespace-nowrap">
-          <button type="button" onclick="ajustarCantidadCarrito(${i}, -1)" class="px-2 py-0.5 bg-slate-200 rounded font-bold">-</button>
-          <span class="mx-2 font-bold">${c.cant}</span>
-          <button type="button" onclick="ajustarCantidadCarrito(${i}, 1)" class="px-2 py-0.5 bg-slate-200 rounded font-bold">+</button>
-          <button type="button" onclick="ajustarCantidadCarrito(${i}, 2)" class="ml-1 px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[11px] font-bold">+2</button>
-        </td>
-        <td class="p-2.5 text-right font-bold">$${sub.toLocaleString()}</td>
-        <td class="p-2.5 text-right"><button type="button" onclick="carrito.splice(${i},1);renderCarrito();" class="text-red-600 font-bold">✕</button></td>
-      </tr>
+      <div class="p-3.5 border rounded-xl bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900">${p.nombre}</span>
+            <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">${p.cat || "Producto"}</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Precio: <strong class="text-emerald-700">$${precio.toLocaleString("es-AR")}</strong> ·
+            Stock: <strong class="${stock > 0 ? "text-slate-800" : "text-amber-700"}">${stock}</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="ajustarStock('${p.id}', -1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold" title="Restar 1 stock">-1</button>
+          <button type="button" onclick="ajustarStock('${p.id}', 1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold" title="Sumar 1 stock">+1</button>
+          <button type="button" onclick="cargarEdicion('${p.id}')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">Editar</button>
+          <button type="button" onclick="eliminarProducto('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Borrar</button>
+        </div>
+      </div>
     `;
   }).join("");
-  document.getElementById("totalCarrito").innerText = "$" + total.toLocaleString();
 }
 
-async function confirmarVenta() {
-  if (carrito.length === 0) return;
-  const metodo = document.getElementById("metodoPago").value;
-  const total = carrito.reduce((a, b) => a + b.precio * b.cant, 0);
-  const { numero: ordenNum, etiqueta: ordenCodigo } = obtenerSiguienteNumeroOrden();
-  const nuevaVenta = {
-    id: "local_" + Date.now(),
-    ordenNum,
-    ordenCodigo,
-    concepto: carrito.map(i => `${i.cant}x ${i.nombre}`).join(", "),
-    total,
-    metodoPago: metodo,
-    usuario: sesion ? sesion.username : "caja",
-    creadoEn: Date.now()
+function cargarEdicion(id) {
+  const prod = listaProductosAdmin.find(p => p.id === id);
+  if (!prod) return;
+
+  document.getElementById("prodIdEdicion").value = prod.id;
+  document.getElementById("prodNombre").value = prod.nombre || "";
+  document.getElementById("prodCat").value = prod.cat || "Accesorios";
+  document.getElementById("prodPrecio").value = Number(prod.precio) || 0;
+  document.getElementById("prodStock").value = Number(prod.stock) || 0;
+  document.getElementById("prodImg").value = prod.img || "";
+
+  document.getElementById("tituloFormulario").innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-600"></i> Editar producto';
+  document.getElementById("btnGuardarProducto").textContent = "Guardar cambios";
+  document.getElementById("btnCancelarEdicion").classList.remove("hidden");
+  document.getElementById("estadoGuardado").textContent = "";
+}
+
+function limpiarFormulario() {
+  document.getElementById("formProducto").reset();
+  document.getElementById("prodIdEdicion").value = "";
+  document.getElementById("tituloFormulario").innerHTML = '<i class="fa-solid fa-plus-circle text-red-600"></i> Nuevo producto';
+  document.getElementById("btnGuardarProducto").textContent = "Guardar en Firestore";
+  document.getElementById("btnCancelarEdicion").classList.add("hidden");
+}
+
+async function guardarProducto(e) {
+  e.preventDefault();
+  if (!window.db || !window.firebaseAdminStore) return;
+
+  const { collection, addDoc, updateDoc, doc } = window.firebaseAdminStore;
+  const idEdicion = document.getElementById("prodIdEdicion").value.trim();
+  const datos = {
+    nombre: document.getElementById("prodNombre").value.trim(),
+    cat: document.getElementById("prodCat").value,
+    precio: Number(document.getElementById("prodPrecio").value) || 0,
+    stock: Number(document.getElementById("prodStock").value) || 0,
+    img: document.getElementById("prodImg").value.trim()
   };
 
-  for (const item of carrito) {
-    const prod = listaProductos.find(p => p.id === item.id);
-    if (prod) {
-      prod.stock = Math.max(0, (Number(prod.stock) || 0) - item.cant);
-      if (window.db && window.firebaseDeps && !String(prod.id).startsWith("local_")) {
-        try {
-          const { doc, updateDoc } = window.firebaseDeps;
-          await conTimeout(updateDoc(doc(window.db, "products", prod.id), { stock: prod.stock }), 2500);
-        } catch {}
-      }
+  const estadoEl = document.getElementById("estadoGuardado");
+  estadoEl.textContent = "Guardando...";
+
+  try {
+    if (idEdicion) {
+      await updateDoc(doc(window.db, "products", idEdicion), datos);
+      estadoEl.textContent = "Producto actualizado.";
+    } else {
+      await addDoc(collection(window.db, "products"), datos);
+      estadoEl.textContent = "Producto agregado al catálogo.";
     }
-  }
-
-  listaVentas.unshift(nuevaVenta);
-  renderStock();
-  renderCaja();
-  actualizarBadgeOrden();
-
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { addDoc, collection } = window.firebaseDeps;
-      const { id: _ignore, ...payload } = nuevaVenta;
-      await conTimeout(addDoc(collection(window.db, "sales"), payload), 2500);
-    } catch {}
-  }
-
-  carrito = [];
-  renderCarrito();
-  mostrarToastAdmin(`Orden ${ordenCodigo} cobrada`);
-  document.getElementById("scanInput")?.focus();
-}
-
-function renderCaja() {
-  let ef = 0, tr = 0;
-  listaVentas.forEach(v => {
-    const m = Number(v.total) || 0;
-    if (v.metodoPago === "Transferencia Bancaria") tr += m;
-    else ef += m;
-  });
-  const tot = ef + tr;
-
-  // Caja visible en Ventas (para jefa y venta, arranca en $0)
-  const elTurnoEf = document.getElementById("turnoEfectivo");
-  const elTurnoTr = document.getElementById("turnoTransf");
-  const elTurnoTot = document.getElementById("turnoTotal");
-  if (elTurnoEf) elTurnoEf.innerText = "$" + ef.toLocaleString();
-  if (elTurnoTr) elTurnoTr.innerText = "$" + tr.toLocaleString();
-  if (elTurnoTot) elTurnoTot.innerText = "$" + tot.toLocaleString();
-
-  // Panel de Cierre de Caja (jefa)
-  const elCajaEf = document.getElementById("cajaEfectivo");
-  const elCajaTr = document.getElementById("cajaTransf");
-  const elCajaTot = document.getElementById("cajaTotal");
-  const elLista = document.getElementById("listaVentas");
-  if (elCajaEf) elCajaEf.innerText = "$" + ef.toLocaleString();
-  if (elCajaTr) elCajaTr.innerText = "$" + tr.toLocaleString();
-  if (elCajaTot) elCajaTot.innerText = "$" + tot.toLocaleString();
-
-  if (elLista) {
-    elLista.innerHTML = listaVentas.length === 0
-      ? '<li class="text-slate-400 py-2 text-center">Sin cobros registrados · Caja en $0</li>'
-      : listaVentas.map(v => {
-          const m = Number(v.total) || 0;
-          const codigoOrden = v.ordenCodigo || (v.ordenNum ? `#${String(v.ordenNum).padStart(4, "0")}` : "Orden");
-          return `
-            <li class="p-2 bg-slate-50 rounded border flex justify-between gap-2">
-              <div>
-                <span class="inline-block font-mono font-bold text-[11px] bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded mr-1">${codigoOrden}</span>
-                <strong>${v.concepto}</strong>
-                <span class="block text-[11px] text-slate-500">${v.metodoPago} · ${v.usuario || ""}</span>
-              </div>
-              <strong class="text-emerald-700">$${m.toLocaleString()}</strong>
-            </li>
-          `;
-        }).join("");
+    limpiarFormulario();
+  } catch (err) {
+    console.error("Error guardando producto:", err);
+    estadoEl.textContent = "No se pudo guardar. Revisá los permisos de Firestore.";
   }
 }
 
-// 3. TALLER
-async function crearComandaTaller(e) {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const { numero: comandaNum, etiqueta: comandaCodigo } = obtenerSiguienteNumeroComanda();
-  const cantBicis = Number(fd.get("cantBicis")) === 2 ? 2 : 1;
-  const nuevaComanda = {
-    id: "local_" + Date.now(),
-    comandaNum,
-    comandaCodigo,
-    cantBicis,
-    nombre: fd.get("nombre").trim(),
-    tel: fd.get("tel").trim(),
-    bici: fd.get("bici").trim(),
-    servicio: fd.get("servicio").trim(),
-    desc: fd.get("servicio").trim(),
-    estado: "Pendiente",
-    cobrado: false,
-    montoCobrado: 0,
-    creadoEn: Date.now()
-  };
+async function ajustarStock(id, delta) {
+  if (!window.db || !window.firebaseAdminStore) return;
+  const prod = listaProductosAdmin.find(p => p.id === id);
+  if (!prod) return;
 
-  listaTaller.unshift(nuevaComanda);
-  renderTaller();
-  actualizarBadgeComanda();
+  const nuevoStock = Math.max(0, (Number(prod.stock) || 0) + delta);
+  const { updateDoc, doc } = window.firebaseAdminStore;
 
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { addDoc, collection } = window.firebaseDeps;
-      const { id: _ignore, ...payload } = nuevaComanda;
-      await conTimeout(addDoc(collection(window.db, "taller"), payload), 2500);
-    } catch {}
-  }
-
-  e.target.reset();
-  mostrarToastAdmin(`Comanda ${comandaCodigo} (${cantBicis} ${cantBicis === 2 ? "bicicletas" : "bicicleta"}) ingresada`);
-}
-
-function imprimirComandaTaller(id) {
-  const t = listaTaller.find(x => x.id === id);
-  if (!t) return;
-  const nroComanda = t.comandaCodigo || (t.comandaNum ? `#${String(t.comandaNum).padStart(4, "0")}` : "Comanda");
-  const cantBicis = Number(t.cantBicis) === 2 ? 2 : 1;
-  const textoBicis = cantBicis === 2 ? "2 bicicletas" : "1 bicicleta";
-  const fechaStr = t.creadoEn ? new Date(t.creadoEn).toLocaleString("es-AR") : new Date().toLocaleString("es-AR");
-
-  const box = document.getElementById("comanda-impresion-box");
-  box.innerHTML = `
-    <div style="max-width: 520px; margin: 0 auto; border: 2px solid #0f172a; border-radius: 12px; padding: 18px; font-family: sans-serif; color: #0f172a;">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 12px;">
-        <div>
-          <h2 style="margin:0; font-size:20px; font-weight:800;">Avellaneda Bike · Taller</h2>
-          <p style="margin:2px 0 0; font-size:12px; color:#475569;">Perú 547, Las Heras, Mendoza</p>
-        </div>
-        <div style="background:#0f172a; color:#fff; padding:6px 12px; border-radius:8px; font-weight:800; font-size:14px;">
-          Comanda ${nroComanda}
-        </div>
-      </div>
-      <p style="margin:4px 0; font-size:14px;"><strong>Ingreso:</strong> ${textoBicis}</p>
-      <p style="margin:4px 0; font-size:14px;"><strong>Bicicleta / Modelo:</strong> ${t.bici || "-"}</p>
-      <p style="margin:4px 0; font-size:14px;"><strong>Cliente:</strong> ${t.nombre || "-"}</p>
-      ${t.tel ? `<p style="margin:4px 0; font-size:13px;"><strong>WhatsApp:</strong> ${t.tel}</p>` : ""}
-      <p style="margin:8px 0 4px; font-size:14px;"><strong>Arreglo / Service:</strong></p>
-      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; font-size:13px;">
-        ${t.servicio || t.desc || "-"}
-      </div>
-      <p style="margin:12px 0 0; font-size:11px; color:#64748b;">Estado: ${t.estado || "Pendiente"} · Fecha: ${fechaStr}</p>
-    </div>
-  `;
-
-  document.body.classList.remove("imprimiendo-caja");
-  document.body.classList.add("imprimiendo-comanda");
-  window.print();
-  setTimeout(() => document.body.classList.remove("imprimiendo-comanda"), 500);
-}
-
-function renderTaller() {
-  const pend = document.getElementById("tallerPendiente");
-  const proc = document.getElementById("tallerProceso");
-  const entr = document.getElementById("tallerEntregado");
-  pend.innerHTML = ""; proc.innerHTML = ""; entr.innerHTML = "";
-
-  listaTaller.forEach(t => {
-    const nroComanda = t.comandaCodigo || (t.comandaNum ? `#${String(t.comandaNum).padStart(4, "0")}` : "Comanda");
-    const cantBicis = Number(t.cantBicis) === 2 ? 2 : 1;
-    const etiquetaBicis = cantBicis === 2 ? "🚲🚲 2 bicicletas" : "🚲 1 bicicleta";
-
-    const html = `
-      <div class="bg-white p-3 rounded-xl border shadow-sm text-xs space-y-1.5">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="font-mono font-extrabold text-[11px] bg-slate-900 text-white px-2 py-0.5 rounded">Comanda ${nroComanda}</span>
-          <span class="font-bold text-[11px] bg-orange-100 text-orange-900 px-2 py-0.5 rounded">${etiquetaBicis}</span>
-        </div>
-        <div class="flex justify-between items-baseline gap-2 pt-0.5">
-          <span class="font-bold text-sm text-slate-900">${t.bici}</span>
-          <span class="font-semibold text-slate-600">${t.nombre}</span>
-        </div>
-        <p class="text-slate-600">${t.servicio || t.desc || ""}</p>
-        ${t.tel ? `<p class="text-slate-400">Tel: ${t.tel}</p>` : ""}
-        <div class="pt-2 border-t flex flex-wrap gap-1.5 items-center">
-          <button type="button" onclick="imprimirComandaTaller('${t.id}')" class="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded font-bold">
-            <i class="fa-solid fa-print"></i> Imprimir
-          </button>
-          ${t.estado !== "En Proceso" ? `<button type="button" onclick="estadoTaller('${t.id}','En Proceso')" class="px-2 py-1 bg-blue-100 text-blue-800 rounded font-bold">En Proceso</button>` : ""}
-          ${t.estado !== "Entregado" ? `<button type="button" onclick="cobrarTaller('${t.id}')" class="px-2 py-1 bg-emerald-600 text-white rounded font-bold">Entregar y Cobrar</button>` : `<strong class="text-emerald-700">Cobrado: $${(Number(t.montoCobrado) || 0).toLocaleString()}</strong>`}
-        </div>
-      </div>
-    `;
-    if (t.estado === "En Proceso") proc.innerHTML += html;
-    else if (t.estado === "Entregado") entr.innerHTML += html;
-    else pend.innerHTML += html;
-  });
-}
-
-async function estadoTaller(id, estado) {
-  const item = listaTaller.find(x => x.id === id);
-  if (item) item.estado = estado;
-  renderTaller();
-  if (window.db && window.firebaseDeps && !String(id).startsWith("local_")) {
-    try {
-      const { doc, updateDoc } = window.firebaseDeps;
-      await conTimeout(updateDoc(doc(window.db, "taller", id), { estado }), 2500);
-    } catch {}
+  try {
+    await updateDoc(doc(window.db, "products", id), { stock: nuevoStock });
+  } catch (err) {
+    console.error("Error ajustando stock:", err);
   }
 }
 
-async function cobrarTaller(id) {
-  const t = listaTaller.find(x => x.id === id);
-  if (!t) return;
-  const monto = Number(prompt("Monto del arreglo ($):", t.montoCobrado || "0"));
-  if (isNaN(monto)) return;
-  const metodo = confirm("¿Pagó por Transferencia Bancaria? (Aceptar = Transferencia / Cancelar = Efectivo)") ? "Transferencia Bancaria" : "Efectivo";
-  const { numero: ordenNum, etiqueta: ordenCodigo } = obtenerSiguienteNumeroOrden();
-  const nroComanda = t.comandaCodigo || (t.comandaNum ? `#${String(t.comandaNum).padStart(4, "0")}` : "");
-  const cantBicis = Number(t.cantBicis) === 2 ? 2 : 1;
+async function eliminarProducto(id) {
+  if (!window.db || !window.firebaseAdminStore) return;
+  const prod = listaProductosAdmin.find(p => p.id === id);
+  const ok = confirm(`¿Seguro que querés borrar "${prod?.nombre || "este producto"}"?`);
+  if (!ok) return;
 
-  t.estado = "Entregado";
-  t.cobrado = true;
-  t.montoCobrado = monto;
+  const { deleteDoc, doc } = window.firebaseAdminStore;
 
-  if (monto > 0) {
-    listaVentas.unshift({
-      id: "local_" + Date.now(),
-      ordenNum,
-      ordenCodigo,
-      concepto: `Taller ${nroComanda} (${cantBicis} bici${cantBicis === 2 ? "s" : ""}): ${t.bici} (${t.nombre})`.trim(),
-      total: monto,
-      metodoPago: metodo,
-      usuario: sesion ? sesion.username : "taller",
-      creadoEn: Date.now()
-    });
+  try {
+    await deleteDoc(doc(window.db, "products", id));
+  } catch (err) {
+    console.error("Error borrando producto:", err);
   }
-
-  renderTaller();
-  renderCaja();
-  actualizarBadgeOrden();
-}
-
-// 4. ESCUELA
-async function crearAlumno(e) {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const nuevoAlumno = {
-    id: "local_" + Date.now(),
-    nombre: fd.get("nombre").trim(),
-    tel: fd.get("tel").trim(),
-    grupo: fd.get("grupo").trim() || "General",
-    bici: fd.get("bici"),
-    asistencias: 0,
-    cuotaEstado: "Pendiente",
-    creadoEn: Date.now()
-  };
-
-  listaAlumnos.unshift(nuevoAlumno);
-  renderEscuela();
-
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { addDoc, collection } = window.firebaseDeps;
-      const { id: _ignore, ...payload } = nuevoAlumno;
-      await conTimeout(addDoc(collection(window.db, "escuela_alumnos"), payload), 2500);
-    } catch {}
-  }
-
-  e.target.reset();
-}
-
-function renderEscuela() {
-  document.getElementById("tbodyAlumnos").innerHTML = listaAlumnos.map(a => `
-    <tr>
-      <td class="p-2.5 font-bold">${a.nombre}<span class="block text-xs text-slate-400">${a.tel || ""}</span></td>
-      <td class="p-2.5">${a.grupo || "-"}</td>
-      <td class="p-2.5 text-xs">${a.bici || "-"}</td>
-      <td class="p-2.5 text-center"><strong>${a.asistencias || 0}</strong> <button onclick="sumarAsistencia('${a.id}')" class="ml-1 px-2 bg-slate-200 rounded font-bold">+</button></td>
-      <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${a.cuotaEstado === "Al día" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${a.cuotaEstado}</span></td>
-      <td class="p-2.5 text-right"><button onclick="cobrarCuota('${a.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-bold">Cobrar cuota</button></td>
-    </tr>
-  `).join("");
-}
-
-async function sumarAsistencia(id) {
-  const al = listaAlumnos.find(x => x.id === id);
-  if (!al) return;
-  al.asistencias = (Number(al.asistencias) || 0) + 1;
-  renderEscuela();
-}
-
-async function cobrarCuota(id) {
-  const al = listaAlumnos.find(x => x.id === id);
-  if (!al) return;
-  const monto = Number(prompt(`Monto cuota de ${al.nombre} ($):`, "15000"));
-  if (isNaN(monto)) return;
-  const metodo = confirm("¿Pagó por Transferencia Bancaria? (Aceptar = Transferencia / Cancelar = Efectivo)") ? "Transferencia Bancaria" : "Efectivo";
-  const { numero: ordenNum, etiqueta: ordenCodigo } = obtenerSiguienteNumeroOrden();
-
-  al.cuotaEstado = "Al día";
-  if (monto > 0) {
-    listaVentas.unshift({
-      id: "local_" + Date.now(),
-      ordenNum,
-      ordenCodigo,
-      concepto: `Cuota Escuela: ${al.nombre}`,
-      total: monto,
-      metodoPago: metodo,
-      usuario: sesion ? sesion.username : "escuela",
-      creadoEn: Date.now()
-    });
-  }
-
-  renderEscuela();
-  renderCaja();
-  actualizarBadgeOrden();
-}
-
-// 5. USUARIOS
-async function crearUsuario(e) {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const nuevo = {
-    username: fd.get("username").trim().toLowerCase(),
-    password: fd.get("password").trim(),
-    role: fd.get("role")
-  };
-  guardarRespaldoLocal(nuevo);
-  listaUsuarios = leerRespaldoLocal();
-  renderUsuarios();
-
-  if (window.db && window.firebaseDeps) {
-    try {
-      const { addDoc, collection } = window.firebaseDeps;
-      await conTimeout(addDoc(collection(window.db, "users"), nuevo), 2500);
-    } catch {}
-  }
-  e.target.reset();
-}
-
-function renderUsuarios() {
-  document.getElementById("listaUsuarios").innerHTML = listaUsuarios.map(u => `
-    <li class="py-2 flex justify-between items-center">
-      <span><strong>${u.username}</strong> · <span class="uppercase text-xs bg-slate-100 px-2 py-0.5 rounded">${u.role}</span></span>
-      ${u.id ? `<button onclick="borrarUsuario('${u.id}')" class="text-xs text-red-600 font-bold">Eliminar</button>` : ""}
-    </li>
-  `).join("");
-}
-
-async function borrarUsuario(id) {
-  if (!confirm("¿Eliminar usuario?")) return;
-  listaUsuarios = listaUsuarios.filter(u => u.id !== id);
-  renderUsuarios();
 }
 </script>
 </body>
